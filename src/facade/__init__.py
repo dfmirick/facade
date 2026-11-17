@@ -49,18 +49,17 @@ from .elements import (
     Toggle,
     VerticalDivision,
 )
-from .interface import Interface
-from .manager import (
-    ElementManager,
-    MenuManager,
+from .interface import (
+    Interface,
     get_event_keys,
-    handle_menu_keydown,
-    handle_menu_mousebuttondown,
-    handle_menu_mousebuttonup,
-    handle_menu_mousemotion,
-    handle_menu_mousewheel,
-    handle_menu_textinput,
+    handle_keydown,
+    handle_mousebuttondown,
+    handle_mousebuttonup,
+    handle_mousemotion,
+    handle_mousewheel,
+    handle_textinput,
 )
+from .manager import ElementManager, MenuManager
 from .menus import Menu
 from .renderer import DebugRenderer, MenuRenderer
 from .theme import DEFAULT_THEME, Theme, ThemeColorType, mix_rgba
@@ -125,12 +124,12 @@ __all__ = [
     # Menu stack and input.
     "MenuManager",
     "ElementManager",
-    "handle_menu_mousemotion",
-    "handle_menu_mousebuttondown",
-    "handle_menu_mousebuttonup",
-    "handle_menu_mousewheel",
-    "handle_menu_keydown",
-    "handle_menu_textinput",
+    "handle_mousemotion",
+    "handle_mousebuttondown",
+    "handle_mousebuttonup",
+    "handle_mousewheel",
+    "handle_keydown",
+    "handle_textinput",
     "get_event_keys",
     # Rendering.
     "MenuRenderer",

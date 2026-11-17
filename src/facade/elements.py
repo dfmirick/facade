@@ -56,21 +56,14 @@ type Paragraph = str | list[str | Text]
 
 
 class MeasureType(Enum):
-    """
-    Represents types of measurement, with possible values ABSOLUTE and
-    RELATIVE.
-    """
+    """"""
 
     ABSOLUTE = auto()
     RELATIVE = auto()
 
 
 class JustifyType(Enum):
-    """
-    Represents text justification options with three enum members: START,
-    CENTER, and END. Use JustifyType to specify alignment in layouts or
-    formatting contexts.
-    """
+    """"""
 
     START = auto()
     CENTER = auto()
@@ -78,10 +71,7 @@ class JustifyType(Enum):
 
 
 class AlignmentType(Enum):
-    """
-    Represents possible alignment positions, such as TOPLEFT, CENTER, and
-    BOTTOMRIGHT, for layout or positioning purposes.
-    """
+    """"""
 
     TOPLEFT = auto()
     MIDTOP = auto()
@@ -95,12 +85,7 @@ class AlignmentType(Enum):
 
 
 class TextDecorationType(Flag):
-    """
-    Represents a set of text decoration options using a flag enumeration,
-    including NONE, ANTIALIASING, BOLD, ITALIC, STRIKETHROUGH, and
-    UNDERLINE. Multiple decorations can be combined using bitwise
-    operations.
-    """
+    """"""
 
     NONE = 0
     ANTIALIASING = auto()
@@ -111,10 +96,7 @@ class TextDecorationType(Flag):
 
 
 class OverflowType(Enum):
-    """
-    Represents the type of overflow handling, with options: CLIP, EXTEND,
-    and OVERFLOW.
-    """
+    """"""
 
     CLIP = auto()
     EXTEND = auto()
@@ -130,26 +112,18 @@ class RotationType(Enum):
     UPTURNED = auto()
 
 
-"""
-Base Element. The class is the foundational building block for all menu components
-in the game. It defines the core properties and behaviors that are shared across
-different types of UI elements, including positioning, styling, text rendering,
-and interaction states. By inheriting from this abstract base class, specific
-element types can focus on their unique functionality while leveraging a
-consistent interface for layout and appearance customization.
-"""
+# -----------------------------------------------------------------------------
 
 
 @dataclass(kw_only=True, repr=False)
 class Element(ABC):
-    """
-    Represents an abstract UI element with configurable layout, appearance,
-    and interaction properties, including size, alignment, color, border,
-    shadow, and visibility. Designed for subclassing to define specific UI
-    components.
-    """
+    """"""
 
+    # Unique identifier for an element instance.
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
+    
+    # Incremented whenever an element instance changes state.
+    revision: ClassVar[int] = 0
 
     size: Measure = (0.0, 0.0)
     anchor: Measure = (0.0, 0.0)
@@ -157,11 +131,11 @@ class Element(ABC):
     offset: Measure = (0.0, 0.0)
     padding: Measure = (0.0, 0.0)
 
-    size_measure: MeasureType = MeasureType.ABSOLUTE
-    anchor_measure: MeasureType = MeasureType.ABSOLUTE
-    margin_measure: MeasureType = MeasureType.ABSOLUTE
-    offset_measure: MeasureType = MeasureType.ABSOLUTE
-    padding_measure: MeasureType = MeasureType.ABSOLUTE
+    size_type: MeasureType = MeasureType.ABSOLUTE
+    anchor_type: MeasureType = MeasureType.ABSOLUTE
+    margin_type: MeasureType = MeasureType.ABSOLUTE
+    offset_type: MeasureType = MeasureType.ABSOLUTE
+    padding_type: MeasureType = MeasureType.ABSOLUTE
 
     justify: JustifyType = JustifyType.CENTER
     alignment: AlignmentType = AlignmentType.TOPLEFT
@@ -171,7 +145,7 @@ class Element(ABC):
     background_color: Color = WHITE
     background_alpha: int = 0xFF
 
-    border_thickness: int = 0  # Width of border in pixels, 0 is no border.
+    border_thickness: int = 0
     border_color: Color = TRANSPARENT
     border_alpha: int = 0xFF
 
@@ -179,28 +153,22 @@ class Element(ABC):
     shadow_alpha: int = 0x80
     shadow_scale: float = 1.0
     shadow_offset: Measure = (3.0, 3.0)
-    shadow_offset_measure: MeasureType = MeasureType.ABSOLUTE
+    
+    shadow_offset_type: MeasureType = MeasureType.ABSOLUTE
 
     is_selectable: bool = True
     is_visible: bool = True
     is_fixed: bool = False
 
-    # Incremented whenever an element's state changes.
-    _render_version: ClassVar[int] = 0
-
-    # Element dataclasses are declared with repr=False. Otherwise @dataclass
-    # would generate a field-by-field __repr__ for every subclass, replacing
-    # this one and printing whole element trees.
     def __repr__(self) -> str:
+        # A concise representation of an element instance.
         return f"{type(self).__qualname__}(id={self.id!r})"
 
     def __setattr__(self, name, value):
-        # Only a change to an attribute the instance already has is an edit.
-        # The first assignment of each field, in __init__ or replace(), is
-        # construction: creating elements must not invalidate render caches.
+        # Increment the class revision whenever an attribute is changed.
         current = self.__dict__.get(name, _UNSET)
         if current is not _UNSET and current is not value and current != value:
-            Element._render_version += 1
+            Element.revision += 1
         object.__setattr__(self, name, value)
 
 
@@ -209,11 +177,7 @@ class Element(ABC):
 
 @dataclass(kw_only=True, repr=False)
 class Division(Element):
-    """
-    Represents a container element that groups multiple Element instances
-    with configurable spacing, background, and shadow colors. The Division
-    is not directly selectable or expandable.
-    """
+    """"""
 
     elements: list[Element] = field(default_factory=lambda: [])
     gap: Measure = (4.0, 4.0)  # Spacing between internal elements.
@@ -225,29 +189,17 @@ class Division(Element):
 
 @dataclass(kw_only=True, repr=False)
 class HorizontalDivision(Division):
-    """
-    Represents a horizontal division, inheriting from Division. This class
-    is a dataclass with keyword-only initialization and currently does not
-    add additional attributes or methods.
-    """
+    """"""
 
 
 @dataclass(kw_only=True, repr=False)
 class VerticalDivision(Division):
-    """
-    Represents a specialized Division that models a vertical partition;
-    inherits all behavior from Division without adding new attributes or
-    methods.
-    """
+    """"""
 
 
 @dataclass(kw_only=True, repr=False)
 class Gap(Element):
-    """
-    Represents a layout element with configurable anchor, margin, offset,
-    padding, background and shadow colors, and flags for flexibility,
-    selectability, and expandability. Inherits from Element.
-    """
+    """"""
 
     background_color: Color = TRANSPARENT
     is_selectable: bool = False
@@ -260,24 +212,12 @@ class Fill(Element):
     pass
 
 
-"""
-Static elements. Non-interactive components that provide visual structure
-and information display within menus. These elements do not respond to user
-input but serve important roles in organizing menu layouts and presenting
-content. They include dividers for visual separation, text blocks for labels
-and descriptions, and images for decorative or illustrative purposes. Static
-elements help create clear visual hierarchy and improve the overall user
-experience by providing context and organization to interactive components.
-"""
+# -----------------------------------------------------------------------------
 
 
 @dataclass(kw_only=True, repr=False)
 class Text(Element):
-    """
-    Represents a text element with customizable content, color, background,
-    font, size, decorations, and selection or wrapping options. Inherits
-    from Element.
-    """
+    """"""
     """"""
 
     text: str = ""
@@ -294,10 +234,7 @@ class Text(Element):
 
 @dataclass(kw_only=True, repr=False)
 class NormalText(Text):
-    """
-    Represents a text element at the native font size in the palette's text
-    colour. Inherits from Text.
-    """
+    """"""
 
     font_size: int = NATIVE_FONT_SIZE
     text_color: Color = ThemeColorType.TEXT_NORMAL
@@ -307,11 +244,7 @@ class NormalText(Text):
 
 @dataclass(kw_only=True, repr=False)
 class TitleText(Text):
-    """
-    Represents a styled text element for titles, extending Text with a
-    larger default font_size, customizable text_color, and optional
-    text_decorations.
-    """
+    """"""
 
     font_size: int = NATIVE_FONT_SIZE * 5
     text_color: Color = ThemeColorType.HEADING
@@ -320,11 +253,7 @@ class TitleText(Text):
 
 @dataclass(kw_only=True, repr=False)
 class SubtitleText(Text):
-    """
-    Represents styled subtitle text with customizable font_size, text_color,
-    text_background, and text_decorations. Inherits from Text. Defaults to the
-    native font size, with black text on a white background and no decoration.
-    """
+    """"""
 
     font_size: int = NATIVE_FONT_SIZE
     text_color: Color = ThemeColorType.SURFACE_INPUT
@@ -334,10 +263,7 @@ class SubtitleText(Text):
 
 @dataclass(kw_only=True, repr=False)
 class HeadingOneText(Text):
-    """
-    Represents a level-one heading text style with customizable font, size,
-    color, shadow, and text decoration options. Inherits from Text.
-    """
+    """"""
 
     font_name: str = "editundo.ttf"
     font_size: int = NATIVE_FONT_SIZE * 4
@@ -349,10 +275,7 @@ class HeadingOneText(Text):
 
 @dataclass(kw_only=True, repr=False)
 class HeadingTwoText(Text):
-    """
-    Represents a level-two heading text style with customizable font, size,
-    color, shadow, and text decoration options. Inherits from Text.
-    """
+    """"""
 
     font_name: str = "editundo.ttf"
     font_size: int = NATIVE_FONT_SIZE * 2
@@ -364,10 +287,7 @@ class HeadingTwoText(Text):
 
 @dataclass(kw_only=True, repr=False)
 class HeadingThreeText(Text):
-    """
-    Represents a level-three heading text style with customizable font,
-    size, color, shadow, and text decoration options. Inherits from Text.
-    """
+    """"""
 
     font_name: str = "editundo.ttf"
     font_size: int = NATIVE_FONT_SIZE
@@ -390,28 +310,21 @@ class Image(Element):
 
 @dataclass(kw_only=True, repr=False)
 class TextBlock(Element):
-    """
-    Paragraphs wrapped to the element's width, or to all the room it is given
-    when ``size`` has no width. A paragraph is a string in ``body_text``'s
-    style, or a list of strings and ``Text`` spans, where each span keeps its
-    own colour so single words can be picked out. Lines are spaced by the
-    gap between one line's capitals and the next, not by the font's line
-    height.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class BodyText(NormalText):
-        """The style of plain strings in ``paragraphs``."""
+        """"""
 
     @dataclass(kw_only=True, repr=False)
     class EmphasisText(NormalText):
-        """A span picked out in the heading colour."""
+        """"""
 
         text_color: Color = ThemeColorType.HEADING
 
     @dataclass(kw_only=True, repr=False)
     class AsideText(NormalText):
-        """A span set back in the muted colour."""
+        """"""
 
         text_color: Color = ThemeColorType.TEXT_MUTED
 
@@ -425,11 +338,7 @@ class TextBlock(Element):
 
 @dataclass(kw_only=True, repr=False)
 class BulletList(TextBlock):
-    """
-    A ``TextBlock`` whose paragraphs are list items, each marked with a
-    square bullet centred on its first line. Wrapped lines indent under the
-    item's text, not under the bullet.
-    """
+    """"""
 
     paragraph_gap_ph: int = 8
     bullet_color: Color = ThemeColorType.HEADING
@@ -439,20 +348,17 @@ class BulletList(TextBlock):
 
 @dataclass(kw_only=True, repr=False)
 class CreditList(Element):
-    """
-    Rows of a role on the left and a name on the right, across the element's
-    width, joined by a dotted leader that sits on the baseline.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class RoleText(NormalText):
-        """The style of each role."""
+        """"""
 
         text_color: Color = ThemeColorType.TEXT_MUTED
 
     @dataclass(kw_only=True, repr=False)
     class NameText(NormalText):
-        """The style of each name."""
+        """"""
 
     credits: list[tuple[str, str]] = field(default_factory=list)  # (role, name) pairs.
     role_text: Text = field(default_factory=RoleText)
@@ -468,14 +374,11 @@ class CreditList(Element):
 
 @dataclass(kw_only=True, repr=False)
 class SectionHeader(Element):
-    """
-    A label in the heading colour followed by a rule to the element's width,
-    centred on the label's capitals, for splitting a menu into sections.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class HeaderText(NormalText):
-        """The style of the section's name."""
+        """"""
 
         text_color: Color = ThemeColorType.HEADING
 
@@ -489,7 +392,7 @@ class SectionHeader(Element):
 
 @dataclass(kw_only=True, repr=False)
 class ColorPatch(Element):
-    """A colour over a checkerboard, built by the renderer while composing a ``ColorSwatch``."""
+    """"""
 
     color: RGBA
     cell_pw: int  # Each checkerboard square is this wide and tall.
@@ -501,7 +404,7 @@ class ColorPatch(Element):
 
 @dataclass(kw_only=True, repr=False)
 class SegmentStrip(Element):
-    """The segments of a ``ProgressBar`` or ``Slider``, built by the renderer while composing."""
+    """"""
 
     count: int
     filled: int
@@ -517,17 +420,11 @@ class SegmentStrip(Element):
 
 @dataclass(kw_only=True, repr=False)
 class ProgressBar(Element):
-    """
-    A read-only row of segments filled in proportion to ``value`` within
-    ``range``, with the number in its own box to the right. ``size`` covers
-    both boxes, and each is drawn with the element's padding, background,
-    border and shadow. It is drawn like a label so it reads as something to
-    look at, not something to adjust.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class NumberText(NormalText):
-        """The number in the box beside the bar."""
+        """"""
 
     value: float = 0.0  # Current value. Values outside the range are clamped when drawn.
     range: tuple[float, float] = (0.0, 1.0)  # Values drawn as an empty and a full bar.
@@ -552,7 +449,7 @@ class ProgressBar(Element):
     is_selectable: bool = False
 
     def get_fraction(self, value: float | None = None) -> float:
-        """How full the bar is for ``value``, or for the current value, from 0.0 to 1.0."""
+        """"""
         value = self.value if value is None else value
         low, high = self.range
         if high == low:
@@ -560,28 +457,17 @@ class ProgressBar(Element):
         return min(1.0, max(0.0, (value - low) / (high - low)))
 
     def get_number(self, value: float | None = None) -> str:
-        """The text shown in the number box for ``value``, or for the current value."""
+        """"""
         value = self.value if value is None else value
         return self.value_format.format(value=value, fraction=self.get_fraction(value))
 
 
-"""
-Interactive elements. User-controllable components that enable player
-input and decision-making within menus. These elements respond to keyboard
-and other input methods, allowing players to navigate, make selections, and
-modify settings. They include buttons for triggering actions, toggles for
-binary choices, sliders for numeric adjustments, and input fields for text
-entry. Each interactive element provides visual feedback and maintains state
-to ensure clear communication of available options and current selections.
-"""
+# -----------------------------------------------------------------------------
 
 
 @dataclass(kw_only=True, repr=False)
 class InteractiveElement(Element):
-    """
-    All interactive elements have a value and an action function that takes in
-    that value and returns a boolean. They are all callable with that action.
-    """
+    """"""
 
     value: Any = ""
     action: Callable[..., Any] = field(default=lambda v: True)
@@ -595,18 +481,14 @@ class InteractiveElement(Element):
 
 @dataclass(kw_only=True, repr=False)
 class Button(InteractiveElement):
-    """
-    A fixed-size box with a centred label that runs ``action`` when pressed.
-    The border and label turn the accent colour while it is focused or under
-    the pointer.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class ButtonText(NormalText):
-        """The label of a button."""
+        """"""
 
     label: Text = field(default_factory=ButtonText)
-    action: Callable[[], Any] = field(default=lambda: None)  # Called with no arguments when the button is pressed.
+    action: Callable[[], Any] = field(default=lambda: None)
 
     size: Measure = _CONTROL_SIZE
     padding: Measure = _CONTROL_PADDING
@@ -620,23 +502,18 @@ class Button(InteractiveElement):
     selected_text_color: Color = ThemeColorType.PRIMARY
 
     def __call__(self) -> Any:
-        """Run the button's action. Buttons have no value, so no argument is passed."""
+        """"""
         self.is_called = True
         return self.action()
 
 
 @dataclass(kw_only=True, repr=False)
 class PrimaryButton(Button):
-    """
-    The button for a screen's main action. Its label is cut out of a filled
-    bar inset inside the normal box, the way the toggle's chosen half is
-    filled, so it stands out while resting. Focus or the pointer lights the
-    bar and the border.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class PrimaryButtonText(NormalText):
-        """The label, drawn in the input surface colour so it reads as cut out of the bar."""
+        """"""
 
         text_color: Color = ThemeColorType.SURFACE_INPUT
 
@@ -649,16 +526,11 @@ class PrimaryButton(Button):
 
 @dataclass(kw_only=True, repr=False)
 class Toggle(InteractiveElement):
-    """
-    An on/off switch drawn as two halves, ``false_text`` and ``true_text``,
-    with the current one filled. The fill turns the edited colour once the
-    toggle has been used. While it is focused or under the pointer, the
-    option it would switch to turns the accent colour.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class ToggleText(NormalText):
-        """The style of both halves' text; the filled half recolours it."""
+        """"""
 
         text_color: Color = ThemeColorType.TEXT_MUTED
 
@@ -682,13 +554,13 @@ class Toggle(InteractiveElement):
     selected_text_color: Color = ThemeColorType.PRIMARY  # The option it would switch to, while focused.
 
     def __call__(self) -> bool:
-        """Flip the value and call ``action`` with it."""
+        """"""
         self.value = not self.value
         self.is_called = True
         return self.action(self.value)
 
     def set_value(self, value: bool) -> bool:
-        """Switch to ``value``, calling ``action`` only if that changes anything."""
+        """"""
         if value == self.value:
             return False
         return self()
@@ -696,11 +568,7 @@ class Toggle(InteractiveElement):
 
 @dataclass(kw_only=True, repr=False)
 class Slider(InteractiveElement, ProgressBar):
-    """
-    A ``ProgressBar`` adjusted in steps, with arrows either side of the
-    segments. Every step is saved at once and calls ``action``. Only the bar
-    box shows focus; the number box keeps its border.
-    """
+    """"""
 
     value: float = 0.0
     range: tuple[float, float] = (0, 1)
@@ -728,11 +596,11 @@ class Slider(InteractiveElement, ProgressBar):
     is_edited: bool = field(default=False, init=False, repr=False)
 
     def increment(self) -> bool:
-        """Raise the value by one step, clamped to the maximum. Returns whether it changed."""
+        """"""
         return self._set_value(min(self.range[1], round(self.value + self.step, 10)))
 
     def decrement(self) -> bool:
-        """Lower the value by one step, clamped to the minimum. Returns whether it changed."""
+        """"""
         return self._set_value(max(self.range[0], round(self.value - self.step, 10)))
 
     def _set_value(self, value: float) -> bool:
@@ -747,87 +615,73 @@ class Slider(InteractiveElement, ProgressBar):
 
 @dataclass(kw_only=True, repr=False)
 class Selector(InteractiveElement):
-    """
-    One of ``selections``, stepped through with arrows pinned to the edges of
-    a fixed-size box, with the option centred between them. Every step is
-    saved at once and calls ``action`` with the new index. With
-    ``use_number``, a box to the right counts the option's position out of
-    the total, like a slider's percentage, with the total muted so the
-    number that changes stands out; ``size`` then covers both boxes.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class LeftShiftArrow(NormalText):
-        """"""
-
         text: str = "<"
 
     @dataclass(kw_only=True, repr=False)
     class RightShiftArrow(NormalText):
-        """"""
-
         text: str = ">"
 
     @dataclass(kw_only=True, repr=False)
     class SelectionText(NormalText):
-        """"""
-
         text: str = "[SELECTION]"
 
     @dataclass(kw_only=True, repr=False)
     class NumberText(NormalText):
-        """The option's position in the box beside the selector."""
+        pass
 
     @dataclass(kw_only=True, repr=False)
     class CountText(NormalText):
-        """The total after the position, muted so the position stands out."""
-
         text_color: Color = ThemeColorType.TEXT_MUTED
 
-    value: int = 0
-    selections: tuple[str, ...] = ("",)
-    selection_text: SelectionText = field(default_factory=SelectionText)
-    left_arrow: LeftShiftArrow = field(default_factory=LeftShiftArrow)
-    right_arrow: RightShiftArrow = field(default_factory=RightShiftArrow)
-    gap: Measure = (2.0, 0.0)  # Between each arrow's pressable area and the option's slot.
-    number_text: Text = field(default_factory=NumberText)
-    count_text: Text = field(default_factory=CountText)
-    number_format: str = "{position}"  # str.format pattern given the 1-based ``position``.
-    count_format: str = "/{count}"  # str.format pattern given the ``count`` of options.
-    number_pw: int = 40  # The same width as a slider's number box.
-    box_gap_pw: int = 6  # Between the selector box and the number box.
-    use_number: bool = True
     action: Callable[[Any], bool] = field(default=lambda v: True)
-    size: Measure = _CONTROL_SIZE
-    padding: Measure = _PART_PADDING
     alignment: AlignmentType = AlignmentType.CENTER
+    altered_selection_color: Color = ThemeColorType.WARNING
     background_color: Color = ThemeColorType.SURFACE_INPUT
     border_color: Color = ThemeColorType.BORDER_INPUT
     border_thickness: int = 1
-    shadow_color: Color = ThemeColorType.SHADOW
-    shadow_alpha: int = _CONTROL_SHADOW_ALPHA
-    selected_border_color: Color = ThemeColorType.PRIMARY
-    selected_arrow_color: Color = ThemeColorType.PRIMARY
-    altered_selection_color: Color = ThemeColorType.WARNING
+    box_gap_pw: int = 6
+    count_format: str = "/{count}"
+    count_text: Text = field(default_factory=CountText)
     disabled_arrow_color: Color = ThemeColorType.TEXT_DISABLED
+    gap: Measure = (2.0, 0.0)
     is_edited: bool = field(default=False, init=False, repr=False)
+    left_arrow: LeftShiftArrow = field(default_factory=LeftShiftArrow)
+    number_format: str = "{position}"
+    number_pw: int = 40
+    number_text: Text = field(default_factory=NumberText)
+    padding: Measure = _PART_PADDING
+    right_arrow: RightShiftArrow = field(default_factory=RightShiftArrow)
+    selected_arrow_color: Color = ThemeColorType.PRIMARY
+    selected_border_color: Color = ThemeColorType.PRIMARY
+    selection_text: SelectionText = field(default_factory=SelectionText)
+    selections: tuple[str, ...] = ("",)
+    shadow_alpha: int = _CONTROL_SHADOW_ALPHA
+    shadow_color: Color = ThemeColorType.SHADOW
+    size: Measure = _CONTROL_SIZE
+    use_number: bool = True
+    value: int = 0
 
     def get_number(self) -> tuple[str, str]:
-        """The position and the total shown in the number box, such as ``("2", "/4")``."""
-        return self.number_format.format(position=self.value + 1), self.count_format.format(count=len(self.selections))
+        """"""
+        number = self.number_format.format(position=self.value + 1)
+        count = self.count_format.format(count=len(self.selections))
+        return number, count
 
     def get_selection(self) -> str:
-        """The text of the current option."""
         return self.selections[self.value]
 
     def next(self, is_wrapping: bool = False) -> bool:
-        """Step to the next option, or back to the first when ``is_wrapping``. Returns whether it changed."""
         last = len(self.selections) - 1
-        return self._set_index(0 if is_wrapping and self.value >= last else min(self.value + 1, last))
+        index = 0 if is_wrapping and self.value >= last else min(self.value + 1, last)
+        return self._set_index(index)
 
     def previous(self) -> bool:
-        """Step to the previous option, stopping at the first. Returns whether it changed."""
-        return self._set_index(max(self.value - 1, 0))
+        index = max(self.value - 1, 0)
+        return self._set_index(index)
 
     def _set_index(self, index: int) -> bool:
         if index == self.value:
@@ -841,38 +695,22 @@ class Selector(InteractiveElement):
 
 @dataclass(kw_only=True, repr=False)
 class KeyBinding(InteractiveElement):
-    """
-    The keys that trigger an action, such as ``("CTRL", "S")``, drawn as
-    filled chips joined by ``+``. Activating it listens for the next key
-    press and binds that key with the modifiers held, and Escape stops
-    listening with no change. The chips turn the edited colour once the
-    keys have changed, and the conflict colour while another binding in the
-    same menu has the same keys. While it listens, its prompt flashes. ``get_event_keys`` reads a key press the
-    same way, so a game can compare it with ``value``.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class KeyText(NormalText):
-        """A key's name, cut out of its chip."""
-
         text_color: Color = ThemeColorType.SURFACE_INPUT
 
     @dataclass(kw_only=True, repr=False)
     class JoinerText(NormalText):
-        """Drawn between the keys of a combination. The chips recolour it."""
-
         text: str = "+"
 
     @dataclass(kw_only=True, repr=False)
     class ListeningText(NormalText):
-        """Flashes while waiting for a key press."""
-
         text: str = "PRESS KEYS"
 
     @dataclass(kw_only=True, repr=False)
     class UnboundText(NormalText):
-        """Shown when no keys are bound."""
-
         text: str = "NONE"
         text_color: Color = ThemeColorType.TEXT_DISABLED
 
@@ -903,22 +741,22 @@ class KeyBinding(InteractiveElement):
     _listen_epoch: float = field(default=0.0, init=False, repr=False)  # Time listening started, so the prompt starts shown.
 
     def listen(self) -> None:
-        """Wait for the next key press to bind."""
+        """"""
         self.is_listening = True
         self._listen_epoch = time.monotonic()
 
     def is_prompt_shown(self) -> bool:
-        """Whether the flashing prompt is in its shown half at the current time, which is never while not listening."""
+        """"""
         if not self.is_listening:
             return False
         return int((time.monotonic() - self._listen_epoch) / self._prompt_period) % 2 == 0
 
     def cancel(self) -> None:
-        """Stop listening and keep the current keys."""
+        """"""
         self.is_listening = False
 
     def bind(self, keys: tuple[str, ...]) -> bool:
-        """Stop listening and bind ``keys``, calling ``action`` only if they differ from the current ones."""
+        """"""
         self.is_listening = False
         if keys == self.value:
             return False
@@ -931,29 +769,25 @@ class KeyBinding(InteractiveElement):
 
 @dataclass(kw_only=True, repr=False)
 class InputField(InteractiveElement):
-    """
-    Text typed after a terminal-style prompt, edited in a buffer that is
-    committed on close when ``validator`` accepts it. Only the border shows
-    focus; the prompt stays the neutral colour.
-    """
+    """"""
 
     @dataclass(kw_only=True, repr=False)
     class InputPromptText(NormalText):
-        """The prompt drawn before the value."""
+        """"""
 
         text: str = ">"
         text_color: Color = ThemeColorType.TEXT_MUTED
 
     @dataclass(kw_only=True, repr=False)
     class InputHintText(NormalText):
-        """Shown after the prompt while the field is empty."""
+        """"""
 
         text: str = "[RETURN]"
         text_color: Color = ThemeColorType.TEXT_MUTED
 
     @dataclass(kw_only=True, repr=False)
     class InputValueText(NormalText):
-        """The committed value, or the buffer while editing."""
+        """"""
 
     prompt: Text = field(default_factory=InputPromptText)
     hint: Text = field(default_factory=InputHintText)
@@ -985,11 +819,11 @@ class InputField(InteractiveElement):
         return self.validator(self.get_field())
 
     def get_field(self) -> str:
-        """Buffer while editing, or the committed value otherwise."""
+        """"""
         return self._open_buffer if self.is_open else self.value.text
 
     def get_cursor_glyph(self) -> str:
-        """Return the blinking cursor glyph for the current time, or "" when closed."""
+        """"""
         if not self.is_open:
             return ""
         elapsed = time.monotonic() - self._cursor_epoch
@@ -1008,30 +842,30 @@ class InputField(InteractiveElement):
     # -------------------------------------------------------------------------
 
     def open(self) -> None:
-        """Enter edit mode, copying the current value to the edit buffer."""
+        """"""
         self.is_open = True
         self._open_buffer = self.value.text
         self._restart_cursor()
 
     def append(self, character: str) -> None:
-        """Add a character to the edit buffer if currently editing."""
+        """"""
         if self.is_open:
             self._open_buffer += character.upper()
         self._restart_cursor()
 
     def truncate(self) -> None:
-        """Remove the last character from the edit buffer if currently editing."""
+        """"""
         if self.is_open and self._open_buffer:
             self._open_buffer = self._open_buffer[:-1]
         self._restart_cursor()
 
     def cancel(self) -> None:
-        """Discard the edit buffer and exit edit mode without saving."""
+        """"""
         self.is_open = False
         self._open_buffer = ""
 
     def close(self) -> bool:
-        """Commit the edit buffer as the new value and exit edit mode. Returns whether the buffer was valid."""
+        """"""
         if not self.is_open:
             return True
         if not self.authenticate():
@@ -1047,12 +881,7 @@ class InputField(InteractiveElement):
 
 @dataclass(kw_only=True, repr=False)
 class ColorSwatch(InputField):
-    """
-    An ``InputField`` for an ``#RRGGBBAA`` colour, with a square box before
-    it that shows the colour over a checkerboard, so its alpha can be seen.
-    The square previews what is typed as soon as it is a valid colour.
-    ``size`` covers both boxes.
-    """
+    """"""
 
     validator: Callable[[str], bool] = field(default=lambda s: bool(re.fullmatch(RGBA_REGEX, s)))
     swatch_pw: int = 22  # Square, as tall as an input.
@@ -1063,7 +892,7 @@ class ColorSwatch(InputField):
     use_swatch: bool = True
 
     def get_color(self) -> RGBA:
-        """The colour the swatch shows: what is being typed once it is valid, otherwise the committed value."""
+        """"""
         for candidate in (self.get_field(), self.value.text):
             if re.fullmatch(RGBA_REGEX, candidate):
                 return candidate

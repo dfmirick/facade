@@ -317,7 +317,7 @@ class MenuTree:
             menu is self.menu
             and size == self.size
             and scale == self.scale
-            and Element._render_version == self.render_version
+            and Element.revision == self.render_version
             and all(input_field.get_cursor_glyph() == glyph for input_field, glyph in self.rendered_glyphs)
             and all(binding.is_prompt_shown() == is_shown for binding, is_shown in self.rendered_prompts)
         )
@@ -386,7 +386,7 @@ class MenuRenderer:
 
     def _compose_tree(self, menu: Menu, size: tuple[int, int]) -> MenuTree:
         scale = self._scale if menu.is_scaled else 1
-        tree = MenuTree(menu, size, scale, Element._render_version, menu.get_lit_id(), menu.get_pointer_part())
+        tree = MenuTree(menu, size, scale, Element.revision, menu.get_lit_id(), menu.get_pointer_part())
         root = menu._div if scale == 1 else _scale_element(menu._div, scale)
         tree.root = self._compose_node(root, tree, MenuTree.Space(range(size[0], size[0]), range(size[1], size[1])))
         return tree
@@ -409,10 +409,10 @@ class MenuRenderer:
             node.hit_target = hit_target
             return node
 
-        size_pw, size_ph = self._resolve_measure(element.size, element.size_measure, space)
-        margin_pw, margin_ph = self._resolve_measure(element.margin, element.margin_measure, space)
-        padding_pw, padding_ph = self._resolve_measure(element.padding, element.padding_measure, space)
-        offset_px, offset_py = self._resolve_measure(element.offset, element.offset_measure, space)
+        size_pw, size_ph = self._resolve_measure(element.size, element.size_type, space)
+        margin_pw, margin_ph = self._resolve_measure(element.margin, element.margin_type, space)
+        padding_pw, padding_ph = self._resolve_measure(element.padding, element.padding_type, space)
+        offset_px, offset_py = self._resolve_measure(element.offset, element.offset_type, space)
         border_thickness = element.border_thickness
         decor_pw = 2 * (margin_pw + border_thickness + padding_pw)
         decor_ph = 2 * (margin_ph + border_thickness + padding_ph)
@@ -738,7 +738,7 @@ class MenuRenderer:
 
     def _make_selector_row(self, element: Selector, tree: MenuTree, space: MenuTree.Space) -> HorizontalDivision:
         # The selector box and its number box share the width the selector's ``size`` gives.
-        size_pw, size_ph = self._resolve_measure(element.size, element.size_measure, space)
+        size_pw, size_ph = self._resolve_measure(element.size, element.size_type, space)
         # The selector box is a copy without its number, so it is drawn as before. The row holding both is
         # what is selected and clicked, and the copy keeps the id so it still lights with the real selector.
         # A shallow copy, not ``replace``, so state set outside __init__, such as ``is_edited``, is kept.
@@ -755,23 +755,23 @@ class MenuRenderer:
         # The layout trims the spacing after each piece of text, so one font pixel between them spaces them like one word.
         number_row = HorizontalDivision(elements=[eff_number_text, replace(element.count_text, text=count)], gap=(float(tree.scale), 0.0))
         number_box = HorizontalDivision(
-            elements=[number_row], size=(float(element.number_pw), float(size_ph)), padding=element.padding, padding_measure=element.padding_measure,
+            elements=[number_row], size=(float(element.number_pw), float(size_ph)), padding=element.padding, padding_type=element.padding_type,
             gap=(0.0, 0.0), alignment=AlignmentType.CENTER,
             background_color=element.background_color, background_alpha=element.background_alpha,
             border_thickness=element.border_thickness, border_color=element.border_color, border_alpha=element.border_alpha,
             shadow_color=element.shadow_color, shadow_alpha=element.shadow_alpha, shadow_scale=element.shadow_scale,
-            shadow_offset=element.shadow_offset, shadow_offset_measure=element.shadow_offset_measure,
+            shadow_offset=element.shadow_offset, shadow_offset_type=element.shadow_offset_type,
         )
         return HorizontalDivision(
             elements=[eff_selector_box, number_box], gap=(float(element.box_gap_pw), 0.0), justify=element.justify, alignment=element.alignment,
-            offset=element.offset, offset_measure=element.offset_measure, margin=element.margin, margin_measure=element.margin_measure,
+            offset=element.offset, offset_type=element.offset_type, margin=element.margin, margin_type=element.margin_type,
             rotation=element.rotation, is_fixed=element.is_fixed, is_selectable=element.is_selectable,
         )
 
     def _make_swatch_row(self, element: ColorSwatch, tree: MenuTree, space: MenuTree.Space) -> HorizontalDivision:
         # The swatch box and the field share the width the swatch's ``size`` gives. As with a selector's number box,
         # the field is a copy without the swatch, and the row holding both is what is selected and clicked.
-        size_pw, size_ph = self._resolve_measure(element.size, element.size_measure, space)
+        size_pw, size_ph = self._resolve_measure(element.size, element.size_type, space)
         eff_field = copy.copy(element)
         for name, value in (
             ("size", (float(size_pw - element.swatch_gap_pw - element.swatch_pw), float(size_ph))), ("size_measure", MeasureType.ABSOLUTE),
@@ -790,17 +790,17 @@ class MenuRenderer:
             background_color=element.background_color, background_alpha=element.background_alpha,
             border_thickness=element.border_thickness, border_color=element.border_color, border_alpha=element.border_alpha,
             shadow_color=element.shadow_color, shadow_alpha=element.shadow_alpha, shadow_scale=element.shadow_scale,
-            shadow_offset=element.shadow_offset, shadow_offset_measure=element.shadow_offset_measure,
+            shadow_offset=element.shadow_offset, shadow_offset_type=element.shadow_offset_type,
         )
         return HorizontalDivision(
             elements=[swatch_box, eff_field], gap=(float(element.swatch_gap_pw), 0.0), justify=element.justify, alignment=element.alignment,
-            offset=element.offset, offset_measure=element.offset_measure, margin=element.margin, margin_measure=element.margin_measure,
+            offset=element.offset, offset_type=element.offset_type, margin=element.margin, margin_type=element.margin_type,
             rotation=element.rotation, is_fixed=element.is_fixed, is_selectable=element.is_selectable,
         )
 
     def _make_bar_row(self, element: ProgressBar, tree: MenuTree, space: MenuTree.Space) -> HorizontalDivision:
-        size_pw, size_ph = self._resolve_measure(element.size, element.size_measure, space)
-        padding = self._resolve_measure(element.padding, element.padding_measure, space)
+        size_pw, size_ph = self._resolve_measure(element.size, element.size_type, space)
+        padding = self._resolve_measure(element.padding, element.padding_type, space)
         is_selected = tree.selection_id == element.id
         value = element.value
         fraction = element.get_fraction(value)
@@ -812,7 +812,7 @@ class MenuRenderer:
                 background_color=element.background_color, background_alpha=element.background_alpha,
                 border_thickness=element.border_thickness, border_color=border_color, border_alpha=element.border_alpha,
                 shadow_color=element.shadow_color, shadow_alpha=element.shadow_alpha, shadow_scale=element.shadow_scale,
-                shadow_offset=element.shadow_offset, shadow_offset_measure=element.shadow_offset_measure,
+                shadow_offset=element.shadow_offset, shadow_offset_type=element.shadow_offset_type,
             )
 
         bar_pw = size_pw - (element.box_gap_pw + element.number_pw if element.use_number else 0)
@@ -844,7 +844,7 @@ class MenuRenderer:
 
         return HorizontalDivision(
             elements=boxes, gap=(element.box_gap_pw, 0.0), justify=element.justify, alignment=element.alignment,
-            offset=element.offset, offset_measure=element.offset_measure, margin=element.margin, margin_measure=element.margin_measure,
+            offset=element.offset, offset_type=element.offset_type, margin=element.margin, margin_type=element.margin_type,
             rotation=element.rotation, is_fixed=element.is_fixed, is_selectable=element.is_selectable,
         )
 
@@ -954,7 +954,7 @@ class MenuRenderer:
                 at_px, at_py = at_px - node.content_rect.x, at_py - node.content_rect.y
             shadow_surf = self._shadow_cache.get_surf(element, surf, self._theme)
             if shadow_surf is not None:
-                shadow_px, shadow_py = self._resolve_measure(element.shadow_offset, element.shadow_offset_measure, MenuTree.Space(range(surf.get_width()), range(surf.get_height())))
+                shadow_px, shadow_py = self._resolve_measure(element.shadow_offset, element.shadow_offset_type, MenuTree.Space(range(surf.get_width()), range(surf.get_height())))
                 target.blit(shadow_surf, (at_px + shadow_px, at_py + shadow_py))
             target.blit(surf, (at_px, at_py))
 

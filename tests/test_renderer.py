@@ -84,11 +84,11 @@ def test_261112003834_6667b906():
     # Composing a menu is not an edit.
     interface = Interface(size=SIZE)
     interface.push_stack(Form())
-    version = Element._render_version
+    version = Element.revision
 
     interface.render()
 
-    assert Element._render_version == version
+    assert Element.revision == version
 
 
 def test_261112003834_cd7c113e():
@@ -155,7 +155,7 @@ def test_261112003947_48b42455():
     interface.push_stack(Title())
     first = pixels(interface.render())
 
-    Element._render_version += 1  # Force a full recompose with warm caches.
+    Element.revision += 1  # Force a full recompose with warm caches.
 
     assert pixels(interface.render()) == first
 
@@ -415,11 +415,11 @@ def test_261113152542_71c4a28f():
     # Rendering a slider is not an edit.
     interface = Interface(size=SIZE)
     interface.push_stack(Panel(root_elements=[Slider()]))
-    version = Element._render_version
+    version = Element.revision
 
     interface.render()
 
-    assert Element._render_version == version
+    assert Element.revision == version
 
 
 def test_261113202738_75850dfd():
@@ -633,7 +633,7 @@ def test_261116235540_3357a6eb():
     interface.push_stack(Title())
     calls = counting_recomposes(interface)
     interface.render()
-    version = Element._render_version
+    version = Element.revision
 
     interface.scale = 2
     interface.render()
@@ -641,7 +641,7 @@ def test_261116235540_3357a6eb():
     interface.render()
 
     assert len(calls) == 2
-    assert Element._render_version == version
+    assert Element.revision == version
 
 
 def test_261116235540_bfd93208():

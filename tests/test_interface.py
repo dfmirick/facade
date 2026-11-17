@@ -657,3 +657,10 @@ def test_261117000945_b5cfdfa6():
     # Just right of the middle, which the unscaled sizes put left of the middle.
     press_and_release(interface, (rect.x + box_pw // 2 + 4, rect.centery))
     assert selector.value == 2
+
+
+def test_261117143012_9c4e27a1():
+    # A window resize had to be passed to ``Interface.resize`` by hand, and was missed while no menu was open.
+    interface = Interface(size=SIZE)
+    assert not interface.handle_event(pygame.event.Event(pygame.VIDEORESIZE, size=(640, 360), w=640, h=360))
+    assert interface.size == (640, 360)

@@ -41,7 +41,7 @@ def test_261113211533_364b3c47():
     interface = Interface(size=SIZE)
     interface.push_stack(Panel(root_elements=[NormalText(text="score")]))
     first = interface.render()
-    version = Element._render_version
+    version = Element.revision
 
     interface.theme = GREEN_THEME
     second = interface.render()
@@ -49,7 +49,7 @@ def test_261113211533_364b3c47():
     assert first is not None and second is not None
     assert first.get_at((0, 0)) == pygame.Color(DEFAULT_THEME.background)
     assert second.get_at((0, 0)) == pygame.Color("#00FF00FF")
-    assert Element._render_version == version
+    assert Element.revision == version
 
 
 def test_261113211533_d3427285():

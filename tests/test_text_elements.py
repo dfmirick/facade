@@ -149,11 +149,11 @@ def test_261113202742_c247afbd():
         CreditList(credits=[("ROLE", "NAME")]),
         SectionHeader(label=SectionHeader.HeaderText(text="HEADER")),
     ]))
-    version = Element._render_version
+    version = Element.revision
 
     interface.render()
 
-    assert Element._render_version == version
+    assert Element.revision == version
 
 
 def test_261113202742_628902b5():

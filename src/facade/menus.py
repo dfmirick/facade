@@ -80,11 +80,11 @@ class Menu(ABC):
             offset=self.root_offset,
             padding=self.root_padding,
             gap=self.root_gap,
-            size_measure=self.root_size_measure,
-            anchor_measure=self.root_anchor_measure,
-            margin_measure=self.root_margin_measure,
-            offset_measure=self.root_offset_measure,
-            padding_measure=self.root_padding_measure,
+            size_type=self.root_size_measure,
+            anchor_type=self.root_anchor_measure,
+            margin_type=self.root_margin_measure,
+            offset_type=self.root_offset_measure,
+            padding_type=self.root_padding_measure,
             gap_measure=self.root_gap_measure,
             background_color=self.root_background_color,
             background_alpha=self.root_background_alpha,
@@ -127,7 +127,7 @@ class Menu(ABC):
             if element.id == element_id:
                 if self._selected_index != idx:
                     self._selected_index = idx
-                    Element._render_version += 1
+                    Element.revision += 1
                 return True
         return False
 
@@ -138,7 +138,7 @@ class Menu(ABC):
         new_idx = min((self._selected_index + 1), len(items) - 1)
         if new_idx != self._selected_index:
             self._selected_index = new_idx
-            Element._render_version += 1
+            Element.revision += 1
 
     def move_selected_up(self) -> None:
         items = self._selectable_elements
@@ -147,7 +147,7 @@ class Menu(ABC):
         new_idx = max((self._selected_index - 1), 0)
         if new_idx != self._selected_index:
             self._selected_index = new_idx
-            Element._render_version += 1
+            Element.revision += 1
 
     def move_selected_by(self, offset: int, is_wrapping: bool = True) -> None:
         """Move the selection ``offset`` places in reading order, wrapping past the ends when ``is_wrapping``."""
@@ -158,7 +158,7 @@ class Menu(ABC):
         new_idx = idx % len(items) if is_wrapping else max(0, min(idx, len(items) - 1))
         if new_idx != self._selected_index:
             self._selected_index = new_idx
-            Element._render_version += 1
+            Element.revision += 1
 
     # -------------------------------------------------------------------------
 
@@ -170,7 +170,7 @@ class Menu(ABC):
         """Hand the lit look to the pointer's hover, or back to the keys' selection."""
         if is_leading != self._is_pointer_leading:
             self._is_pointer_leading = is_leading
-            Element._render_version += 1
+            Element.revision += 1
 
     def get_pointer_part(self) -> str | None:
         """The part of the hovered element under the pointer, ``""`` for none, or ``None`` while the keys lead."""
@@ -182,7 +182,7 @@ class Menu(ABC):
         part_or_none = part if element is not None else None
         if (hovered_id, part_or_none) != (self._hovered_id, self._pointer_part):
             self._hovered_id, self._pointer_part = hovered_id, part_or_none
-            Element._render_version += 1
+            Element.revision += 1
 
     def get_pressed_part(self, element: Element) -> str | None:
         """The part of ``element`` held down by the pointer, or ``None``."""
