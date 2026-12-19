@@ -2,38 +2,36 @@
 test_text_elements.py
 """
 
-from dataclasses import dataclass
+from dataclasses import replace
 from pathlib import Path
 
 import pygame
 
-from facade import DEFAULT_THEME, BulletList, CreditList, Element, Interface, Menu, NormalText, SectionHeader, TextBlock
+from facade import METALLIC_THEME, AlignmentType, Element, Interface, MenuRenderer, Text, bullet_list, credit_list, normal, paragraph, section_header
+from sample_menus import page
 
 SIZE = (800, 600)
 FONTS = Path(__file__).resolve().parents[1] / "examples" / "assets" / "fonts"
-RED, BLUE, GREEN = "#FF0000FF", "#0000FFFF", "#00FF00FF"
-
-
-@dataclass(kw_only=True)
-class Panel(Menu):
-    """A bare menu for the layout rules below."""
+RED, BLUE, GREEN, YELLOW = "#FF0000FF", "#0000FFFF", "#00FF00FF", "#FFFF00FF"
+# Each text role draws in a colour of its own, so that each part's ink can be found.
+THEME = replace(METALLIC_THEME, text_normal=RED, text_muted=BLUE, border_display=GREEN, heading=YELLOW)
 
 
 def rendered(element):
-    """Render ``element`` alone and return the output surf and the element's rect."""
-    interface = Interface(size=SIZE)
+    """Render ``element`` alone and return the interface, the output surf and the element's rect."""
+    interface = Interface(size=SIZE, renderer=MenuRenderer(THEME))
     interface.fonts.add_dir(str(FONTS))
-    interface.push_stack(Panel(root_elements=[element]))
+    menu = page(element, alignment=AlignmentType.START)
+    interface.push_stack(menu)
     surf = interface.render()
-    tree = interface.renderer._menu_tree
-    assert tree is not None
-    rect = next(rect for hit, rect in tree.element_rects if hit is element)
+    rect = interface.renderer.get_element_rect(menu, element)
+    assert surf is not None and rect is not None
     return interface, surf, rect
 
 
 def ink(surf, rect, color):
     """Every pixel of ``color`` inside ``rect``."""
-    target = pygame.Color(DEFAULT_THEME.get_rgba(color))
+    target = pygame.Color(color)
     return [(px, py) for px in range(rect.left, rect.right) for py in range(rect.top, rect.bottom) if surf.get_at((px, py)) == target]
 
 
@@ -48,13 +46,9 @@ def bands(values):
     return [tuple(run) for run in runs]
 
 
-def body(color=RED):
-    return TextBlock.BodyText(text_color=color)
-
-
 def test_261113202742_01dc8a89():
-    # Text block wraps inside its width with the line gap.
-    block = TextBlock(size=(120.0, 0.0), body_text=body(), paragraphs=["ONE TWO THREE FOUR FIVE SIX SEVEN"])
+    # A paragraph wraps inside its width with a gap of 6px between lines.
+    block = paragraph("ONE TWO THREE FOUR FIVE SIX SEVEN", size=(120.0, 0.0))
     _, surf, rect = rendered(block)
     pixels = ink(surf, rect, RED)
     lines = bands(py for _, py in pixels)
@@ -62,24 +56,13 @@ def test_261113202742_01dc8a89():
     assert len(lines) >= 3
     assert max(px for px, _ in pixels) < rect.left + 120
     assert all(last - first + 1 == 8 for first, last in lines)  # Capital height at the native size.
-    assert all(lines[i + 1][0] - lines[i][1] - 1 == block.line_gap_ph for i in range(len(lines) - 1))
-
-
-def test_261113202742_17c406a4():
-    # Paragraphs are spaced by the paragraph gap.
-    block = TextBlock(body_text=body(), paragraphs=["ONE", "TWO"])
-    _, surf, rect = rendered(block)
-    (_, first_end), (second_start, _) = bands(py for _, py in ink(surf, rect, RED))
-
-    assert second_start - first_end - 1 == block.paragraph_gap_ph
+    assert all(lines[idx + 1][0] - lines[idx][1] - 1 == 6 for idx in range(len(lines) - 1))
 
 
 def test_261113202742_40fdf0ae():
     # Spans keep their colours and the spacing of plain text.
-    mixed = TextBlock(body_text=body(), paragraphs=[["AB", NormalText(text="CD", text_color=BLUE)]])
-    plain = TextBlock(body_text=body(), paragraphs=["AB CD"])
-    _, mixed_surf, mixed_rect = rendered(mixed)
-    _, plain_surf, plain_rect = rendered(plain)
+    _, mixed_surf, mixed_rect = rendered(paragraph(["AB", normal("CD", text_color=BLUE)]))
+    _, plain_surf, plain_rect = rendered(paragraph("AB CD"))
 
     red = [px - mixed_rect.left for px, _ in ink(mixed_surf, mixed_rect, RED)]
     blue = [px - mixed_rect.left for px, _ in ink(mixed_surf, mixed_rect, BLUE)]
@@ -90,19 +73,17 @@ def test_261113202742_40fdf0ae():
 
 
 def test_261113202742_d59980b2():
-    # Bullet is centred on the first line.
-    items = BulletList(body_text=body(), bullet_color=GREEN, paragraphs=["FIRST ITEM", "SECOND"])
-    _, surf, rect = rendered(items)
+    # A bullet is centred on the first line of its item.
+    _, surf, rect = rendered(bullet_list(["FIRST ITEM", "SECOND"]))
     (line_top, line_bottom), *_ = bands(py for _, py in ink(surf, rect, RED))
-    (bullet_top, bullet_bottom), *_ = bands(py for _, py in ink(surf, rect, GREEN))
+    (bullet_top, bullet_bottom), *_ = bands(py for _, py in ink(surf, rect, YELLOW))
 
     assert bullet_top - line_top == line_bottom - bullet_bottom
 
 
 def test_261113202742_6e469507():
-    # Wrapped bullet lines indent under the text.
-    items = BulletList(size=(110.0, 0.0), body_text=body(), bullet_color=GREEN, paragraphs=["ONE TWO THREE FOUR FIVE"])
-    _, surf, rect = rendered(items)
+    # The wrapped lines of a bullet item indent under its text.
+    _, surf, rect = rendered(bullet_list(["ONE TWO THREE FOUR FIVE"], size=(110.0, 0.0)))
     pixels = ink(surf, rect, RED)
     lines = bands(py for _, py in pixels)
     starts = [min(px for px, py in pixels if first <= py <= last) for first, last in lines]
@@ -112,43 +93,39 @@ def test_261113202742_6e469507():
 
 
 def test_261113202742_cb72d9d4():
-    # Credit names end at the edge and the leader sits on the baseline.
-    credits = CreditList(
-        size=(200.0, 0.0), credits=[("ART", "SOMEONE")],
-        role_text=CreditList.RoleText(text_color=BLUE), name_text=CreditList.NameText(text_color=RED), leader_color=GREEN,
-    )
-    _, surf, rect = rendered(credits)
+    # A credit's name ends at the edge, and its leader ends one gap before the name and sits on the baseline.
+    _, surf, rect = rendered(credit_list([("ART", "SOMEONE")], size=(200.0, 0.0)))
     name = ink(surf, rect, RED)
     leader = ink(surf, rect, GREEN)
 
+    assert ink(surf, rect, BLUE)  # The role.
     assert max(px for px, _ in name) == rect.left + 199
     assert max(py for _, py in leader) == max(py for _, py in name)
-    assert max(px for px, _ in leader) == min(px for px, _ in name) - credits.leader_gap_pw - 1
+    assert max(px for px, _ in leader) == min(px for px, _ in name) - 6 - 1
 
 
 def test_261113202742_7c06eaed():
-    # Section header rule reaches the edge centred on the label.
-    header = SectionHeader(size=(200.0, 0.0), label=SectionHeader.HeaderText(text="CREDITS", text_color=RED), rule_color=GREEN)
-    _, surf, rect = rendered(header)
-    label = ink(surf, rect, RED)
+    # A section header's rule reaches the edge, centred on the label.
+    _, surf, rect = rendered(section_header("CREDITS", size=(200.0, 0.0)))
+    label = ink(surf, rect, YELLOW)
     rule = ink(surf, rect, GREEN)
     label_top, label_bottom = min(py for _, py in label), max(py for _, py in label)
     rule_top, rule_bottom = min(py for _, py in rule), max(py for _, py in rule)
 
     assert max(px for px, _ in rule) == rect.left + 199
-    assert min(px for px, _ in rule) == max(px for px, _ in label) + header.rule_gap_pw + 1
+    assert min(px for px, _ in rule) == max(px for px, _ in label) + 6 + 1
     assert rule_top - label_top == label_bottom - rule_bottom
 
 
 def test_261113202742_c247afbd():
-    # Rendering text elements is not an edit.
+    # Rendering the text components is not an edit.
     interface = Interface(size=SIZE)
-    interface.push_stack(Panel(root_elements=[
-        TextBlock(paragraphs=["ONE", ["TWO", TextBlock.EmphasisText(text="THREE")]]),
-        BulletList(paragraphs=["ITEM"]),
-        CreditList(credits=[("ROLE", "NAME")]),
-        SectionHeader(label=SectionHeader.HeaderText(text="HEADER")),
-    ]))
+    interface.push_stack(page(
+        paragraph(["ONE", normal("TWO", text_color=YELLOW)]),
+        bullet_list(["ITEM"]),
+        credit_list([("ROLE", "NAME")]),
+        section_header("HEADER"),
+    ))
     version = Element.revision
 
     interface.render()
@@ -157,12 +134,14 @@ def test_261113202742_c247afbd():
 
 
 def test_261113202742_628902b5():
-    # Assigning new paragraphs redraws.
-    block = TextBlock(paragraphs=["BEFORE"])
+    # Assigning a word new text redraws.
+    block = paragraph("BEFORE")
     interface = Interface(size=SIZE)
-    interface.push_stack(Panel(root_elements=[block]))
+    interface.push_stack(page(block))
     first = interface.render()
 
-    block.paragraphs = ["AFTER"]
+    word = block.elements[0]
+    assert isinstance(word, Text)
+    word.text = "AFTER"
 
     assert interface.render() is not first

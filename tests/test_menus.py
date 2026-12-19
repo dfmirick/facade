@@ -2,47 +2,43 @@
 test_menus.py
 """
 
-from facade import MenuManager
-from sample_menus import Overlay, Title, selected_label
+from facade import Interface
+from sample_menus import overlay_menu, selected_id, title_menu
 
 
 def test_261111232812_863427a4():
-    # Selection moves between selectable elements and stops at ends.
-    menu = Title()
-    labels = lambda: selected_label(menu)
+    # Selection moves between inputs and stops at the ends.
+    menu = title_menu()
 
-    assert labels() == "START"
-    menu.move_selected_up()
-    assert labels() == "START"
-    menu.move_selected_down()
-    assert labels() == "OPTIONS"
+    assert selected_id(menu) == "start"
+    menu.move_selection(-1, is_wrapping=False)
+    assert selected_id(menu) == "start"
+    menu.move_selection(1, is_wrapping=False)
+    assert selected_id(menu) == "options"
     for _ in range(10):
-        menu.move_selected_down()
-    assert labels() == "QUIT"
+        menu.move_selection(1, is_wrapping=False)
+    assert selected_id(menu) == "quit"
 
 
 def test_261111232812_c3f63cec():
-    # Manager stack keeps root unless asked.
-    manager = MenuManager()
-    manager.add(Title())
-    manager.add(Overlay())
-    manager.push_stack(Title)
-    manager.push_stack(Overlay)
+    # The stack keeps its root only when asked.
+    interface = Interface(size=(100, 100))
+    title, overlay = title_menu(), overlay_menu()
+    interface.push_stack(title)
+    interface.push_stack(overlay)
 
-    assert manager.in_stack(Title) and manager.in_stack(Overlay)
-    assert isinstance(manager.pop_stack(), Overlay)
-    assert manager.pop_stack() is None  # The root stays by default.
-    assert isinstance(manager.pop_stack(keep_root=False), Title)
-    assert manager.top_stack() is None
-    assert not manager.in_stack(Title)
+    assert interface.depth_stack() == 2
+    assert interface.pop_stack(is_keeping_root=True) is overlay
+    assert interface.pop_stack(is_keeping_root=True) is None
+    assert interface.pop_stack() is title
+    assert interface.top_stack() is None and interface.depth_stack() == 0
 
 
 def test_261113211043_7eff7b42():
-    # Move selected by wraps in reading order.
-    menu = Title()
-    labels = lambda: selected_label(menu)
+    # Moving the selection wraps in reading order.
+    menu = title_menu()
 
-    menu.move_selected_by(-1)
-    assert labels() == "QUIT"
-    menu.move_selected_by(1)
-    assert labels() == "START"
+    menu.move_selection(-1)
+    assert selected_id(menu) == "quit"
+    menu.move_selection(1)
+    assert selected_id(menu) == "start"
