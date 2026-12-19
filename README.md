@@ -2,7 +2,16 @@
 
 Facade is a menu and UI overlay toolkit for pygame-ce games. Each menu is described as a list of elements (text, buttons, toggles, sliders, selectors and input fields). Facade lays out these elements, handles mouse and keyboard input, and renders them onto a single surface that can be blit over a game.
 
-![Every input element idle, selected, and open or changed](docs/elements.png)
+| Element | Idle | Focused | Changed |
+|---|---|---|---|
+| Button | <img src="site/states/felt/button-idle.png" width="151" alt="Button, idle"> | <img src="site/states/felt/button-focused.png" width="151" alt="Button, focused"> |  |
+| Primary button | <img src="site/states/felt/primary-button-idle.png" width="151" alt="Primary button, idle"> | <img src="site/states/felt/primary-button-focused.png" width="151" alt="Primary button, focused"> |  |
+| Toggle | <img src="site/states/felt/toggle-idle.png" width="151" alt="Toggle, idle"> | <img src="site/states/felt/toggle-focused.png" width="151" alt="Toggle, focused"> | <img src="site/states/felt/toggle-changed.png" width="151" alt="Toggle, changed"> |
+| Selector | <img src="site/states/felt/selector-idle.png" width="151" alt="Selector, idle"> | <img src="site/states/felt/selector-focused.png" width="151" alt="Selector, focused"> | <img src="site/states/felt/selector-changed.png" width="151" alt="Selector, changed"> |
+| Slider | <img src="site/states/felt/slider-idle.png" width="151" alt="Slider, idle"> | <img src="site/states/felt/slider-focused.png" width="151" alt="Slider, focused"> | <img src="site/states/felt/slider-changed.png" width="151" alt="Slider, changed"> |
+| Text field | <img src="site/states/felt/text-field-idle.png" width="151" alt="Text field, idle"> | <img src="site/states/felt/text-field-focused.png" width="151" alt="Text field, focused"> | <img src="site/states/felt/text-field-changed.png" width="151" alt="Text field, changed"> |
+| Colour swatch | <img src="site/states/felt/color-swatch-idle.png" width="151" alt="Colour swatch, idle"> | <img src="site/states/felt/color-swatch-focused.png" width="151" alt="Colour swatch, focused"> | <img src="site/states/felt/color-swatch-changed.png" width="151" alt="Colour swatch, changed"> |
+| Key binding | <img src="site/states/felt/key-binding-idle.png" width="151" alt="Key binding, idle"> | <img src="site/states/felt/key-binding-focused.png" width="151" alt="Key binding, focused"> | <img src="site/states/felt/key-binding-changed.png" width="151" alt="Key binding, changed"> |
 
 ## Setup
 
