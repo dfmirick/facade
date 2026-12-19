@@ -1,0 +1,49 @@
+# Redraws the site's states table with Facade and commits the images when they change.
+name: State images
+
+on:
+  push:
+    paths:
+      - "src/facade/**"
+      - "examples/main.py"
+      - "examples/assets/fonts/**"
+      - "site/render_states.py"
+      - "pyproject.toml"
+      - ".github/workflows/state-images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer push to the same branch replaces a run that has not finished.
+concurrency:
+  group: state-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install Facade
+        run: python -m pip install -e .
+
+      - name: Draw the images
+        run: python site/render_states.py
+
+      - name: Commit changed images
+        run: |
+          git add site/states
+          if git diff --cached --quiet; then
+            echo "The images are up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(site): redraw the state images"
+          git push
