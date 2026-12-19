@@ -1,5 +1,5 @@
-# Redraws the site's states table with Facade and commits the images when they change.
-name: State images
+# This workflow redraws the site's states table with Facade and commits the images when they change. On main it then publishes the site to GitHub Pages.
+name: Site
 
 on:
   push:
@@ -7,22 +7,21 @@ on:
       - "src/facade/**"
       - "examples/main.py"
       - "examples/assets/fonts/**"
-      - "site/render_states.py"
+      - "site/**"
       - "pyproject.toml"
-      - ".github/workflows/state-images.yml"
+      - ".github/workflows/site.yml"
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 # A newer push to the same branch replaces a run that has not finished.
 concurrency:
-  group: state-images-${{ github.ref }}
+  group: site-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -47,3 +46,24 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(site): redraw the state images"
           git push
+
+      # The upload takes the site from this checkout, so that it carries the images that the step above has just drawn.
+      - name: Upload the site
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
