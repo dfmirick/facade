@@ -21,9 +21,9 @@ class ThemeColorType(Enum):
 
     BACKGROUND = auto()  # Behind everything in a menu.
     SURFACE_INPUT = auto()  # Inside an input.
-    SURFACE_DISPLAY = auto()  # Inside a display-only box.
+    SURFACE_DISPLAY = auto()  # Inside a display-only rect.
     BORDER_INPUT = auto()  # Around an input.
-    BORDER_DISPLAY = auto()  # Around a display-only box.
+    BORDER_DISPLAY = auto()  # Around a display-only rect.
     TEXT_NORMAL = auto()  # Normal text.
     TEXT_MUTED = auto()  # Prompts, hints, the unchosen option.
     FILL = auto()  # Filled toggle half, bar segments and key chips.
@@ -84,7 +84,7 @@ class Theme:
     extras: dict[str, RGBA] = field(default_factory=dict)
 
     heading_shadow_amount: float = 0.6  # How far the heading shadow moves from the heading toward the background.
-    text_disabled_amount: float = 0.62  # How far disabled text moves from normal text toward the input surface.
+    text_disabled_amount: float = 0.6  # How far disabled text moves from normal text toward the input surface.
 
     def get_rgba(self, color: RGBA | ThemeColorType) -> RGBA:
         """The RGBA value of ``color``: a role is looked up in this theme, and an RGBA string is returned as it is."""
@@ -102,8 +102,8 @@ class Theme:
 
 
 # Open Color's grays, with colour kept for state alone: indigo for focus, yellow for a changed
-# value and red for an invalid one. Inputs sit darker than the background and display boxes lighter.
-DEFAULT_THEME = Theme(
+# value and red for an invalid one. Inputs sit darker than the background and display rects lighter.
+METALLIC_THEME = Theme(
     background="#343A40FF",  # gray 8.
     surface_input="#212529FF",  # gray 9.
     surface_display="#495057FF",  # gray 7.

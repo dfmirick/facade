@@ -4,193 +4,161 @@ menus.py
 
 from __future__ import annotations
 
-from abc import ABC
-from dataclasses import dataclass, field
 import uuid
 
-from .elements import (
-    Color,
-    AlignmentType,
-    Element,
-    JustifyType,
-    Measure,
-    MeasureType,
-    VerticalDivision,
-)
-from .theme import ThemeColorType
+from .elements import Division, Element, Input, InputState, KeyInput, TextInput
 
 
-@dataclass(kw_only=True)
-class Menu(ABC):
+class Menu:
     """
-    Represents an abstract menu type with configurable layout, scrolling,
-    and selection logic. Manages a root container of elements, supports
-    smooth scrolling, and provides methods to navigate and select among
-    selectable elements.
+    One screen of a game's interface. A menu holds one body element and the
+    selection, hover and scroll state that belongs to no single element.
     """
 
-    id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
-
-    _scroll: float = 0.0
-
-    # Root division config — controls how elements are laid out inside the menu.
-    root_elements: list[Element] = field(default_factory=list)
-    root_justify: JustifyType = JustifyType.CENTER
-    root_alignment: AlignmentType = AlignmentType.TOPLEFT
-    root_size: Measure = (1.0, 1.0)
-    root_anchor: Measure = (0.0, 0.0)
-    root_margin: Measure = (0.0, 0.0)
-    root_offset: Measure = (0.0, 0.0)
-    root_padding: Measure = (16.0, 16.0)
-    root_gap: Measure = (8.0, 8.0)
-    root_size_measure = MeasureType.RELATIVE
-    root_anchor_measure = MeasureType.ABSOLUTE
-    root_margin_measure = MeasureType.ABSOLUTE
-    root_offset_measure = MeasureType.ABSOLUTE
-    root_padding_measure = MeasureType.ABSOLUTE
-    root_gap_measure = MeasureType.ABSOLUTE
-    root_background_color: Color = ThemeColorType.BACKGROUND
-    root_background_alpha: int = 0xFF
-    root_border_thickness: int = 0
-    root_border_color: Color = "#00000000"
-    root_is_selectable: bool = False
-    root_is_visible: bool = True
-    # A menu drawn at fixed sizes, such as one already built large, ignores the renderer's scale.
-    is_scaled: bool = True
- 
-    _div: VerticalDivision = field(init=False, repr=False, compare=False)
-    _selected_index: int = field(init=False, repr=False, compare=False, default=0)
-
-    # The keys keep their place in ``_selected_index`` and the pointer has its own hover. Whichever was
-    # used last is lit, so moving the mouse never loses the keyboard's place.
-    _is_pointer_leading: bool = field(init=False, repr=False, compare=False, default=False)
-    _hovered_id: str | None = field(init=False, repr=False, compare=False, default=None)
-    _pointer_part: str | None = field(init=False, repr=False, compare=False, default=None)
-    _pressed: tuple[str, str] | None = field(init=False, repr=False, compare=False, default=None)  # Element id and part held down.
-    _key_anchor_pos: tuple[int, int] | None = field(init=False, repr=False, compare=False, default=None)  # Pointer position at the last key press.
-
-    def __post_init__(self):
-        self._div = VerticalDivision(
-            elements=self.root_elements,
-            justify=self.root_justify,
-            alignment=self.root_alignment,
-            size=self.root_size,
-            anchor=self.root_anchor,
-            margin=self.root_margin,
-            offset=self.root_offset,
-            padding=self.root_padding,
-            gap=self.root_gap,
-            size_type=self.root_size_measure,
-            anchor_type=self.root_anchor_measure,
-            margin_type=self.root_margin_measure,
-            offset_type=self.root_offset_measure,
-            padding_type=self.root_padding_measure,
-            gap_measure=self.root_gap_measure,
-            background_color=self.root_background_color,
-            background_alpha=self.root_background_alpha,
-            border_thickness=self.root_border_thickness,
-            border_color=self.root_border_color,
-            is_selectable=self.root_is_selectable,
-            is_visible=self.root_is_visible,
-        )
-        self._selected_index = 0
+    def __init__(self, body: Element, is_scaled: bool = True) -> None:
+        """
+        ``body`` is usually a ``column`` or a ``stack`` that fills the window.
+        With ``is_scaled`` false, the menu ignores the renderer's scale.
+        """
+        self.id: str = uuid.uuid4().hex[:8]
+        self.body: Element = body
+        self.is_scaled: bool = is_scaled
+        self._selected_idx: int = 0
+        # The pointer has its own hover that never moves the keys' selection.
+        self._is_pointer_leading: bool = False
+        self._hovered_id: str | None = None
+        self._pointer_part: str | None = None
+        self._pressed: tuple[str, str | None] | None = None  # Input id and part held down.
+        self._key_anchor_pos: tuple[int, int] | None = None  # The pointer position at the last key press.
+        self._scroll_py_by_id: dict[str, int] = {}  # Scroll of each scrolling division.
+        self._inputs_cache: list[Input] = []
+        self._inputs_key: int | None = None  # The ``Element.revision`` that ``_inputs_cache`` holds.
 
     # -------------------------------------------------------------------------
 
-    @property
-    def _selectable_elements(self) -> list[Element]:
-        def walk(elements):
-            for e in elements:
-                if e.is_selectable:
-                    yield e
-                if hasattr(e, "elements") and e.elements:
-                    yield from walk(e.elements)
+    def get_inputs(self) -> list[Input]:
+        """Return every visible input under ``body``, in reading order."""
+        if self._inputs_key == Element.revision:
+            return self._inputs_cache
 
-        return list(walk(self.root_elements))
+        inputs: list[Input] = []
 
-    def get_selected_element(self) -> Element | None:
-        items = self._selectable_elements
-        if not items:
-            return None
-        idx = self._selected_index % len(items)
-        return items[idx]
+        def _collect(element: Element) -> None:
+            if not element.is_visible:
+                return
+            if isinstance(element, Input):
+                inputs.append(element)
+            elif isinstance(element, Division):
+                for child in element.elements:
+                    _collect(child)
 
-    def get_selection_id(self) -> str | None:
-        items = self._selectable_elements
-        if not items:
-            return None
-        idx = self._selected_index % len(items)
-        return items[idx].id
+        _collect(self.body)
+        self._inputs_cache, self._inputs_key = inputs, Element.revision
+        return inputs
 
-    def select_element_by_id(self, element_id: str) -> bool:
-        for idx, element in enumerate(self._selectable_elements):
+    def get_selected_input(self) -> Input | None:
+        """Return the input that the keys have selected."""
+        inputs = self.get_inputs()
+        return inputs[self._selected_idx % len(inputs)] if inputs else None
+
+    def get_active_input(self) -> TextInput | KeyInput | None:
+        """Return the input that takes every key right now: an open text input or a listening key input."""
+        element = self.get_selected_input()
+        if isinstance(element, TextInput) and element.is_open:
+            return element
+        if isinstance(element, KeyInput) and element.is_listening:
+            return element
+        return None
+
+    def get_lit_id(self) -> str | None:
+        """Return the id of the input that draws as selected."""
+        if self._is_pointer_leading:
+            return self._hovered_id
+        selected = self.get_selected_input()
+        return selected.id if selected is not None else None
+
+    def get_input_state(self, element: Input) -> InputState:
+        """Return the state that ``element``'s view receives in this frame."""
+        is_selected = element.id == self.get_lit_id()
+        part = self._pointer_part if self._is_pointer_leading and element.id == self._hovered_id else None
+        if isinstance(element, TextInput):
+            draft = element.get_draft()
+            # A draft that differs from the value counts as an edit before it is kept.
+            return InputState(
+                is_selected=is_selected or element.is_open,
+                part=part,
+                is_edited=element.is_edited or draft != element.value,
+                is_invalid=not element.is_valid(),
+                is_open=element.is_open,
+                draft=draft,
+                glyph=element.get_cursor_glyph(),
+            )
+        if isinstance(element, KeyInput):
+            is_shared = bool(element.value) and any(
+                other is not element and isinstance(other, KeyInput) and other.value == element.value
+                for other in self.get_inputs()
+            )
+            return InputState(
+                is_selected=is_selected or element.is_listening,
+                part=part,
+                is_edited=element.is_edited,
+                is_invalid=is_shared,
+                is_listening=element.is_listening,
+                is_prompt_shown=element.is_prompt_shown(),
+            )
+        return InputState(is_selected=is_selected, part=part, is_edited=element.is_edited)
+
+    def get_pressed(self) -> tuple[str, str | None] | None:
+        """Return the id of the input that the pointer holds down and the part of it held, if any."""
+        return self._pressed
+
+    def get_key_anchor_pos(self) -> tuple[int, int] | None:
+        """Return where the pointer was at the last key press, until the pointer moves away."""
+        return self._key_anchor_pos
+
+    def get_scroll_py(self, division: Division) -> int:
+        """Return how far ``division`` has scrolled, in pixels."""
+        return self._scroll_py_by_id.get(division.id, 0)
+
+    def is_pointer_leading(self) -> bool:
+        """Return whether the pointer moved after the last key press, so that its hover is lit."""
+        return self._is_pointer_leading
+
+    # -------------------------------------------------------------------------
+
+    def select_input(self, element_id: str) -> bool:
+        """Select the input with ``element_id``. Return whether one was found."""
+        for idx, element in enumerate(self.get_inputs()):
             if element.id == element_id:
-                if self._selected_index != idx:
-                    self._selected_index = idx
-                    Element.revision += 1
+                self._selected_idx = idx
                 return True
         return False
 
-    def move_selected_down(self) -> None:
-        items = self._selectable_elements
-        if not items:
+    def move_selection(self, offset: int, is_wrapping: bool = True) -> None:
+        """Move the keys' selection ``offset`` inputs on in reading order."""
+        inputs = self.get_inputs()
+        if not inputs:
             return
-        new_idx = min((self._selected_index + 1), len(items) - 1)
-        if new_idx != self._selected_index:
-            self._selected_index = new_idx
-            Element.revision += 1
+        idx = self._selected_idx % len(inputs) + offset
+        self._selected_idx = idx % len(inputs) if is_wrapping else max(0, min(idx, len(inputs) - 1))
 
-    def move_selected_up(self) -> None:
-        items = self._selectable_elements
-        if not items:
-            return
-        new_idx = max((self._selected_index - 1), 0)
-        if new_idx != self._selected_index:
-            self._selected_index = new_idx
-            Element.revision += 1
-
-    def move_selected_by(self, offset: int, is_wrapping: bool = True) -> None:
-        """Move the selection ``offset`` places in reading order, wrapping past the ends when ``is_wrapping``."""
-        items = self._selectable_elements
-        if not items:
-            return
-        idx = self._selected_index % len(items) + offset
-        new_idx = idx % len(items) if is_wrapping else max(0, min(idx, len(items) - 1))
-        if new_idx != self._selected_index:
-            self._selected_index = new_idx
-            Element.revision += 1
-
-    # -------------------------------------------------------------------------
-
-    def get_lit_id(self) -> str | None:
-        """The element drawn with the focused look: the hovered one while the pointer leads, otherwise the selection."""
-        return self._hovered_id if self._is_pointer_leading else self.get_selection_id()
+    def set_hovered(self, element: Input | None, part: str | None = None) -> None:
+        """Record the input and part that the pointer is over."""
+        self._hovered_id = element.id if element is not None else None
+        self._pointer_part = part if element is not None else None
 
     def set_pointer_leading(self, is_leading: bool) -> None:
-        """Hand the lit look to the pointer's hover, or back to the keys' selection."""
-        if is_leading != self._is_pointer_leading:
-            self._is_pointer_leading = is_leading
-            Element.revision += 1
+        """Record whether the pointer moved last."""
+        self._is_pointer_leading = is_leading
 
-    def get_pointer_part(self) -> str | None:
-        """The part of the hovered element under the pointer, ``""`` for none, or ``None`` while the keys lead."""
-        return self._pointer_part if self._is_pointer_leading else None
-
-    def set_hovered(self, element: Element | None, part: str = "") -> None:
-        """Record the element under the pointer and the part of it there, or that the pointer is over nothing."""
-        hovered_id = element.id if element is not None else None
-        part_or_none = part if element is not None else None
-        if (hovered_id, part_or_none) != (self._hovered_id, self._pointer_part):
-            self._hovered_id, self._pointer_part = hovered_id, part_or_none
-            Element.revision += 1
-
-    def get_pressed_part(self, element: Element) -> str | None:
-        """The part of ``element`` held down by the pointer, or ``None``."""
-        if self._pressed is not None and self._pressed[0] == element.id:
-            return self._pressed[1]
-        return None
-
-    def set_pressed_part(self, element: Element | None, part: str = "") -> None:
-        """Hold ``part`` of ``element`` down, or release whatever is held when ``element`` is ``None``."""
-        # Holding looks the same as pointing, so nothing is redrawn.
+    def set_pressed(self, element: Input | None, part: str | None = None) -> None:
+        """Record the input and part that the pointer holds down, or that it holds nothing."""
         self._pressed = (element.id, part) if element is not None else None
+
+    def set_key_anchor_pos(self, pos: tuple[int, int] | None) -> None:
+        """Record where the pointer was at a key press, so that a small bump of the mouse does not take over."""
+        self._key_anchor_pos = pos
+
+    def set_scroll_py(self, division: Division, scroll_py: int) -> None:
+        """Scroll ``division`` to ``scroll_py`` pixels from its top."""
+        self._scroll_py_by_id[division.id] = scroll_py
