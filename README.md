@@ -69,4 +69,4 @@ The included demo uses the [Edit Undo](http://www.aenigmafonts.com/) font by Bri
 
 Built with the help of [Claude Code](https://code.claude.com).
 
-Version 0.1.0
+Version 0.2.0
