@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "facade"
-version = "0.1.0"
+version = "0.2.0"
 description = "Menu and UI overlay toolkit for pygame-ce games."
 readme = "README.md"
 license = "MIT"
@@ -13,7 +13,7 @@ requires-python = ">=3.14"
 dependencies = ["pygame-ce>=2.5"]
 
 [project.urls]
-Repository = "https://github.com/hcoderdm/pygame-facade"
+Repository = "https://github.com/dfmirick/pygame-facade"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
