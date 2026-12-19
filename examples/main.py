@@ -4,13 +4,13 @@ main.py
 
 import argparse
 from pathlib import Path
+from typing import NamedTuple
 
 import pygame
 
-import settings  # examples/settings.py, edited live by the Settings menu.
-from elements import Panel, SettingLabel, SettingRow, TitleButton, TitlePrimaryButton
-from facade import DebugRenderer, Interface, MenuRenderer, Theme, get_event_keys, mix_rgba
-from menus import About, Pause, Settings, Start
+import settings  # Edited live by the Settings menu.
+from facade import DebugRenderer, Interface, Menu, MenuRenderer, Theme, get_event_keys
+from menus import about_menu, pause_menu, settings_menu, start_menu
 
 
 THEME = Theme(
@@ -22,13 +22,13 @@ THEME = Theme(
     text_normal="#FFF9DBFF",
     text_muted="#80937DFF",
     fill="#FFF9DBFF",
-    heading="#FFD43BFF",  # yellow 4.
+    heading="#FFD43BFF",  # Yellow 4.
     shadow="#060F0CFF",
-    primary="#FFD43BFF",  # yellow 4.
-    warning="#FFD43BFF",  # yellow 4.
-    danger="#FF6B6BFF",  # red 5.
-    success="#8CE99AFF",  # green 3.
-    info="#66D9E8FF",  # cyan 3.
+    primary="#FFD43BFF",  # Yellow 4.
+    warning="#FFD43BFF",  # Yellow 4.
+    danger="#FF6B6BFF",  # Red 5.
+    success="#8CE99AFF",  # Green 3.
+    info="#66D9E8FF",  # Cyan 3.
 )
 
 
@@ -51,29 +51,40 @@ def check_args(args: argparse.Namespace) -> None:
 # -----------------------------------------------------------------------------
 
 
-def init_facade() -> Interface:
-    """Build the interface, register fonts and elements, and add the menus."""
+class GameMenus(NamedTuple):
+    """The menus of this game."""
 
+    start: Menu
+    pause: Menu
+    settings: Menu
+    about: Menu
+
+
+# -----------------------------------------------------------------------------
+
+
+def init_facade() -> Interface:
+    """Build the interface with this game's theme, fonts and images."""
     renderer = DebugRenderer(MenuRenderer(THEME, scale=settings.GUI_SCALE.value))
     interface = Interface(size=pygame.display.get_window_size(), renderer=renderer)
 
     interface.fonts.add_dir(str(Path(__file__).parent / "assets" / "fonts"))
     interface.images.add_dir(str(Path(__file__).parent / "assets" / "images"))
+    return interface
 
-    for element_type in (TitleButton, TitlePrimaryButton, Panel, SettingLabel, SettingRow):
-        interface.elements.add(element_type)
 
-    # -------------------------------------------------------------------------
+def init_menus(interface: Interface) -> GameMenus:
+    """Build this game's menus with callbacks that move between them on ``interface``."""
 
+    # The callbacks run after every menu is built.
     def _on_about():
-        interface.push_stack(About)
+        interface.push_stack(about)
 
     def _on_exit():
         interface.clear_stack()
-        interface.push_stack(Start)
+        interface.push_stack(start)
 
     def _on_quit():
-        # Equivalent to pygame.quit() and sys.exit().
         pygame.event.post(pygame.event.Event(pygame.QUIT))
 
     def _on_restart():
@@ -86,17 +97,17 @@ def init_facade() -> Interface:
         interface.pop_stack()
 
     def _on_settings():
-        interface.push_stack(Settings)
+        interface.push_stack(settings_page)
 
     def _on_start():
         interface.clear_stack()
 
-    interface.add(Settings(settings=settings, sections=settings.SECTIONS, on_return=_on_return))
-    interface.add(About(on_return=_on_return))
-    interface.add(Pause(on_resume=_on_resume, on_restart=_on_restart, on_exit=_on_exit))
-    interface.add(Start(on_start=_on_start, on_settings=_on_settings, on_about=_on_about, on_quit=_on_quit))
+    settings_page = settings_menu(settings, settings.SECTIONS, on_return=_on_return)
+    about = about_menu(on_return=_on_return)
+    pause = pause_menu(on_resume=_on_resume, on_restart=_on_restart, on_exit=_on_exit)
+    start = start_menu(on_start=_on_start, on_settings=_on_settings, on_about=_on_about, on_quit=_on_quit)
 
-    return interface
+    return GameMenus(start=start, pause=pause, settings=settings_page, about=about)
 
 
 def main() -> int:
@@ -114,7 +125,8 @@ def main() -> int:
 
     # Build the interface and its menus.
     interface = init_facade()
-    interface.push_stack(Start)
+    menus = init_menus(interface)
+    interface.push_stack(menus.start)
 
     # Run the game.
     while running:
@@ -127,11 +139,11 @@ def main() -> int:
                 continue
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 if not interface.is_showing:
-                    interface.push_stack(Pause)
-                elif isinstance(interface.top_stack(), Pause):
+                    interface.push_stack(menus.pause)
+                elif interface.top_stack() is menus.pause:
                     interface.pop_stack()
             elif event.type == pygame.KEYDOWN and not interface.is_showing:
-                # The Controls section rebinds these while the game runs.
+                # The Controls section rebinds these.
                 keys = get_event_keys(event)
                 if keys == settings.SPEED_UP:
                     velocity *= 1.25
@@ -140,7 +152,7 @@ def main() -> int:
                 elif keys == settings.RESET_BALL:
                     ball = pygame.Vector2(screen.get_size()) / 2
 
-        if not interface.is_showing or isinstance(interface.top_stack(), Start):
+        if not interface.is_showing or interface.top_stack() is menus.start:
             ball += velocity * dt
             width, height = screen.get_size()
             if ball.x < 20 or ball.x > width - 20:
@@ -150,12 +162,12 @@ def main() -> int:
 
         screen.fill(settings.TABLE_COLOR)
         pygame.draw.circle(screen, settings.BALL_COLOR, ball, 20)
-        
-        # The Settings menu edits the scale, and setting the same one again is free.
+
+        # Setting the same scale again is free.
         interface.scale = settings.GUI_SCALE.value
-        if (gui := interface.render()) is not None:
-            screen.blit(gui, (0, 0))
-        
+        if (output_surf := interface.render()) is not None:
+            screen.blit(output_surf, (0, 0))
+
         pygame.display.flip()
 
     pygame.quit()

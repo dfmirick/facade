@@ -4,7 +4,7 @@ settings.py
 
 from enum import Enum
 
-# The Settings menu's boxes, in the order this module lists the settings.
+# The Settings menu's panels, in the order this module lists the settings.
 SECTIONS = {
     "Display": ["FPS", "GUI_SCALE"],
     "Audio": ["MASTER_VOLUME", "MUSIC_VOLUME", "SFX_VOLUME", "MUTE_AUDIO"],
