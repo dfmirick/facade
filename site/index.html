@@ -147,29 +147,31 @@
 
 <section class="step reveal" id="use">
 <h2 class="h2">Use</h2>
-<p class="lead">A menu is a <code>Menu</code> subclass that fills <code>root_elements</code> in <code>__post_init__</code>. An <code>Interface</code> holds the stack of open menus. <code>push_stack</code> opens a menu, <code>pop_stack</code> closes the top one, <code>handle_event</code> passes pygame's input to it, and <code>render</code> returns the open menus on a surface that matches the window.</p>
+<p class="lead">A <code>Menu</code> holds one body element, usually a <code>column</code> built from components such as <code>button</code>. An <code>Interface</code> holds the stack of open menus. <code>push_stack</code> opens a menu, <code>pop_stack</code> closes the top one, <code>handle_event</code> passes pygame's input to it, and <code>render</code> returns the top menu on a surface that matches the window.</p>
 <div class="use-row">
-<pre class="use-code"><span class="kw">class</span> Pause(Menu):
-    <span class="kw">def</span> __post_init__(self):
-        self.root_elements = [Button(
-            label=Button.ButtonText(text=<span class="str">"RESUME"</span>),
-            action=interface.pop_stack,
-        )]
-        super().__post_init__()
+<pre class="use-code"><span class="kw">from</span> facade <span class="kw">import</span> (
+    AlignmentType, Interface, JustifyType, Menu, button, column, rel,
+)
 
 interface = Interface(size=screen.get_size())
 interface.fonts.add_dir(<span class="str">"examples/assets/fonts"</span>)
-interface.push_stack(Pause())
+pause = Menu(column(
+    button(<span class="str">"RESUME"</span>, interface.pop_stack),
+    size=(rel(1.0), rel(1.0)),
+    justify=JustifyType.CENTER,
+    alignment=AlignmentType.CENTER,
+))
+interface.push_stack(pause)
 
 <span class="kw">while</span> running:
     <span class="kw">for</span> event <span class="kw">in</span> pygame.event.get():
         interface.handle_event(event)
     screen.fill(<span class="str">"black"</span>)
-    <span class="kw">if</span> (gui := interface.render()) <span class="kw">is not</span> None:
-        screen.blit(gui, (0, 0))
+    <span class="kw">if</span> (output_surf := interface.render()) <span class="kw">is not</span> None:
+        screen.blit(output_surf, (0, 0))
     pygame.display.flip()</pre>
 <div class="preview">
-<span class="preview-label">Renders as</span>
+<span class="preview-label">Render as...</span>
 <div class="preview-body">
 <span class="resume">RESUME</span>
 </div>
