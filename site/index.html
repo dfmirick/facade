@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade Library</title>
+<meta name="description" content="Facade is a menu and UI overlay toolkit for pygame-ce games.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+// Applies the saved theme before the first paint, so the page never flashes the other one.
+(function () {
+  var root = document.documentElement;
+  root.classList.add("js");
+  try {
+    if (localStorage.getItem("facade-theme") === "metallic") root.dataset.theme = "metallic";
+  } catch (error) {}
+})();
+</script>
+<script src="script.js" defer></script>
+</head>
+<body>
+
+
+
+<section class="hero" id="top">
+<header class="bar-top enter">
+<span class="version">Facade 0.2.0 · pygame-ce 2.5 · Python 3.14</span>
+<nav class="nav-top" aria-label="Sections">
+<a class="nl" href="#about">About</a>
+<a class="nl" href="#setup">Setup</a>
+<a class="nl" href="#use">Use</a>
+<a class="nl" href="#theme">Theme</a>
+<a class="nl" href="#demo">Demo</a>
+<a class="icon-link" href="https://github.com/dfmirick/pygame-facade" target="_blank" rel="noopener" aria-label="Facade on GitHub (opens in a new tab)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg></a>
+</nav>
+</header>
+<div class="hero-body">
+<div class="hero-center">
+<h1 class="wordmark enter" style="--delay: .1s">FACADE</h1>
+<div class="actions enter" style="--delay: .2s">
+<div class="split">
+<a class="btn primary nowrap" href="#setup">Start</a>
+<div class="pick-box" title="Site theme">
+<label class="sr-only" for="site-theme">Site theme</label>
+<select id="site-theme" class="pick">
+<option value="felt">Felt theme</option>
+<option value="metallic">Metallic theme</option>
+</select>
+<svg class="pick-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 8 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h4v1H2zM1 1h3v1H1zM6 1h1v1H6zM0 2h4v4H0zM7 2h1v4H7zM1 6h3v1H1zM6 6h1v1H6zM2 7h4v1H2z"></path></svg>
+</div>
+</div>
+<pre class="pip"><span class="m">$</span>&nbsp;pip install -e .<span class="cursor" aria-hidden="true"></span></pre>
+</div>
+</div>
+<a class="scroll-cue enter" href="#about" aria-label="Scroll to About" style="--delay: .3s"><svg aria-hidden="true" width="24" height="15" viewBox="0 0 8 5" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h2v1H0zM6 0h2v1H6zM0 1h3v1H0zM5 1h3v1H5zM1 2h6v1H1zM2 3h4v1H2zM3 4h2v1H3z"></path></svg></a>
+</div>
+</section>
+
+<main class="band">
+<div class="column">
+
+<section class="step reveal" id="about">
+<h2 class="h2">About</h2>
+<p class="lead">Facade is a menu and UI overlay toolkit for pygame-ce games. Each menu holds a list of elements, such as text, buttons, toggles, sliders, selectors and input fields. Facade lays out these elements, handles the mouse and keyboard input that reaches them, and renders them onto a single surface that the game draws over its own frame.</p>
+<ul class="bullets">
+<li class="bullet"><span class="dot" aria-hidden="true"></span><span><code>MenuRenderer</code> composes each menu from a tree of elements.</span></li>
+<li class="bullet"><span class="dot" aria-hidden="true"></span><span>Elements name colour roles, so that one <code>Theme</code> restyles every menu.</span></li>
+<li class="bullet"><span class="dot" aria-hidden="true"></span><span><code>DebugRenderer</code> draws overlays that show hitboxes and the frame rate.</span></li>
+<li class="bullet"><span class="dot" aria-hidden="true"></span><span><code>MenuRenderer</code> reuses a composed menu until one of its elements changes.</span></li>
+</ul>
+<h3 class="h3">Input Components</h3>
+<div class="table-box">
+<table class="t" style="min-width: 760px">
+<thead><tr>
+<th scope="col" style="width: 19%">Element</th>
+<th scope="col" style="width: 27%">Idle</th>
+<th scope="col" style="width: 27%">Focused</th>
+<th scope="col" style="width: 27%">Changed</th>
+</tr></thead>
+<tbody>
+<tr>
+<th class="footer-version" scope="row">Button</th>
+<td><img class="state" src="states/felt/button-idle.png" width="151" height="25" alt="Button, idle"></td>
+<td><img class="state" src="states/felt/button-focused.png" width="151" height="25" alt="Button, focused"></td>
+<td><br></td>
+</tr>
+<tr>
+<th class="footer-version" scope="row">Primary button</th>
+<td><img class="state" src="states/felt/primary-button-idle.png" width="151" height="25" alt="Primary button, idle"></td>
+<td><img class="state" src="states/felt/primary-button-focused.png" width="151" height="25" alt="Primary button, focused"></td>
+<td><br></td>
+</tr>
+<tr>
+<th class="footer-version" scope="row">Toggle</th>
+<td><img class="state" src="states/felt/toggle-idle.png" width="151" height="25" alt="Toggle, idle"></td>
+<td><img class="state" src="states/felt/toggle-focused.png" width="151" height="25" alt="Toggle, focused"></td>
+<td><img class="state" src="states/felt/toggle-changed.png" width="151" height="25" alt="Toggle, changed"></td>
+</tr>
+<tr>
+<th class="footer-version" scope="row">Selector</th>
+<td><img class="state" src="states/felt/selector-idle.png" width="151" height="25" alt="Selector, idle"></td>
+<td><img class="state" src="states/felt/selector-focused.png" width="151" height="25" alt="Selector, focused"></td>
+<td><img class="state" src="states/felt/selector-changed.png" width="151" height="25" alt="Selector, changed"></td>
+</tr>
+<tr>
+<th class="footer-version" scope="row">Slider</th>
+<td><img class="state" src="states/felt/slider-idle.png" width="151" height="25" alt="Slider, idle"></td>
+<td><img class="state" src="states/felt/slider-focused.png" width="151" height="25" alt="Slider, focused"></td>
+<td><img class="state" src="states/felt/slider-changed.png" width="151" height="25" alt="Slider, changed"></td>
+</tr>
+<tr>
+<th class="footer-version" scope="row">Text field</th>
+<td><img class="state" src="states/felt/text-field-idle.png" width="151" height="25" alt="Text field, idle"></td>
+<td><img class="state" src="states/felt/text-field-focused.png" width="151" height="25" alt="Text field, focused"></td>
+<td><img class="state" src="states/felt/text-field-changed.png" width="151" height="25" alt="Text field, changed"></td>
+</tr>
+<tr>
+<th class="footer-version" scope="row">Colour swatch</th>
+<td><img class="state" src="states/felt/color-swatch-idle.png" width="151" height="25" alt="Colour swatch, idle"></td>
+<td><img class="state" src="states/felt/color-swatch-focused.png" width="151" height="25" alt="Colour swatch, focused"></td>
+<td><img class="state" src="states/felt/color-swatch-changed.png" width="151" height="25" alt="Colour swatch, changed"></td>
+</tr>
+<tr>
+<th class="footer-version" scope="row">Key binding</th>
+<td><img class="state" src="states/felt/key-binding-idle.png" width="151" height="25" alt="Key binding, idle"></td>
+<td><img class="state" src="states/felt/key-binding-focused.png" width="151" height="25" alt="Key binding, focused"></td>
+<td><img class="state" src="states/felt/key-binding-changed.png" width="151" height="25" alt="Key binding, changed"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="step reveal" id="setup">
+<h2 class="h2">Setup</h2>
+<p class="lead">Facade requires Python 3.14 or later, and installing Facade also installs pygame-ce.</p>
+<pre class="code-block"><span class="m">$</span> python3.14 -m venv .venv
+<span class="m">$</span> source .venv/bin/activate
+<span class="m">$</span> pip install -e .</pre>
+</section>
+
+<section class="step reveal" id="use">
+<h2 class="h2">Use</h2>
+<p class="lead">A menu is a <code>Menu</code> subclass that fills <code>root_elements</code> in <code>__post_init__</code>. An <code>Interface</code> holds the stack of open menus. <code>push_stack</code> opens a menu, <code>pop_stack</code> closes the top one, <code>handle_event</code> passes pygame's input to it, and <code>render</code> returns the open menus on a surface that matches the window.</p>
+<div class="use-row">
+<pre class="use-code"><span class="kw">class</span> Pause(Menu):
+    <span class="kw">def</span> __post_init__(self):
+        self.root_elements = [Button(
+            label=Button.ButtonText(text=<span class="str">"RESUME"</span>),
+            action=interface.pop_stack,
+        )]
+        super().__post_init__()
+
+interface = Interface(size=screen.get_size())
+interface.fonts.add_dir(<span class="str">"examples/assets/fonts"</span>)
+interface.push_stack(Pause())
+
+<span class="kw">while</span> running:
+    <span class="kw">for</span> event <span class="kw">in</span> pygame.event.get():
+        interface.handle_event(event)
+    screen.fill(<span class="str">"black"</span>)
+    <span class="kw">if</span> (gui := interface.render()) <span class="kw">is not</span> None:
+        screen.blit(gui, (0, 0))
+    pygame.display.flip()</pre>
+<div class="preview">
+<span class="preview-label">Renders as</span>
+<div class="preview-body">
+<span class="resume">RESUME</span>
+</div>
+</div>
+</div>
+</section>
+
+<section class="step reveal" id="theme">
+<h2 class="h2">Theme</h2>
+<p class="lead-wide">Each element colour names a role from <code>ThemeColorType</code>, and the active <code>Theme</code> maps each role to a colour. A menu can therefore change theme without rebuilding its elements. The menu beside Get started switches this page between the table felt theme that the demo defines and the metallic theme that Facade ships.</p>
+<!-- <h3 class="h3">Roles</h3> -->
+<div class="table-box-gap">
+<table class="t" style="min-width: 640px">
+<thead><tr>
+<th scope="col" style="width: 30%">Role</th>
+<th scope="col" style="width: 22%">Colour</th>
+<th scope="col" style="width: 48%">Used for</th>
+</tr></thead>
+<tbody class="small">
+<tr><th class="role" scope="row">BACKGROUND</th><td class="mono"><span class="sw" style="background: var(--background)"></span><span data-hex="background">#0D231A</span></td><td class="soft">Behind everything in a menu.</td></tr>
+<tr><th class="role" scope="row">SURFACE_INPUT</th><td class="mono"><span class="sw" style="background: var(--surface-input)"></span><span data-hex="surface-input">#123024</span></td><td class="soft">Inside an input.</td></tr>
+<tr><th class="role" scope="row">SURFACE_DISPLAY</th><td class="mono"><span class="sw" style="background: var(--surface-display)"></span><span data-hex="surface-display">#345645</span></td><td class="soft">Inside a display-only box.</td></tr>
+<tr><th class="role" scope="row">BORDER_INPUT</th><td class="mono"><span class="sw" style="background: var(--border-input)"></span><span data-hex="border-input">#DBDBC0</span></td><td class="soft">Around an input.</td></tr>
+<tr><th class="role" scope="row">BORDER_DISPLAY</th><td class="mono"><span class="sw" style="background: var(--border-display)"></span><span data-hex="border-display">#627B67</span></td><td class="soft">Around a display-only box.</td></tr>
+<tr><th class="role" scope="row">TEXT_NORMAL</th><td class="mono"><span class="sw" style="background: var(--text-normal)"></span><span data-hex="text-normal">#FFF9DB</span></td><td class="soft">Normal text.</td></tr>
+<tr><th class="role" scope="row">TEXT_MUTED</th><td class="mono"><span class="sw" style="background: var(--text-muted)"></span><span data-hex="text-muted">#80937D</span></td><td class="soft">Prompts, hints, the unchosen option.</td></tr>
+<tr><th class="role" scope="row">FILL</th><td class="mono"><span class="sw" style="background: var(--fill)"></span><span data-hex="fill">#FFF9DB</span></td><td class="soft">Filled toggle half, bar segments, key chips.</td></tr>
+<tr><th class="role" scope="row">HEADING</th><td class="mono"><span class="sw" style="background: var(--heading)"></span><span data-hex="heading">#FFD43B</span></td><td class="soft">Headings and titles.</td></tr>
+<tr><th class="role" scope="row">SHADOW</th><td class="mono"><span class="sw" style="background: var(--shadow)"></span><span data-hex="shadow">#060F0C</span></td><td class="soft">The shadow under inputs.</td></tr>
+<tr><th class="role" scope="row">PRIMARY</th><td class="mono"><span class="sw" style="background: var(--primary)"></span><span data-hex="primary">#FFD43B</span></td><td class="soft">The focused or hovered element.</td></tr>
+<tr><th class="role" scope="row">WARNING</th><td class="mono"><span class="sw" style="background: var(--warning)"></span><span data-hex="warning">#FFD43B</span></td><td class="soft">A value changed from its original.</td></tr>
+<tr><th class="role" scope="row">DANGER</th><td class="mono"><span class="sw" style="background: var(--danger)"></span><span data-hex="danger">#FF6B6B</span></td><td class="soft">An invalid entry or a conflict.</td></tr>
+<tr><th class="role" scope="row">SUCCESS</th><td class="mono"><span class="sw" style="background: var(--success)"></span><span data-hex="success">#8CE99A</span></td><td class="soft">Something saved or confirmed.</td></tr>
+<tr><th class="role" scope="row">INFO</th><td class="mono"><span class="sw" style="background: var(--info)"></span><span data-hex="info">#66D9E8</span></td><td class="soft">Neutral notices and tips.</td></tr>
+</tbody>
+</table>
+</div>
+<!-- <h3 class="h3">Generated</h3> -->
+<div class="table-box">
+<table class="t" style="min-width: 640px">
+<thead><tr>
+<th scope="col" style="width: 30%">Role</th>
+<th scope="col" style="width: 22%">Colour</th>
+<th scope="col" style="width: 48%">Generated from</th>
+</tr></thead>
+<tbody class="small">
+<tr><th class="role" scope="row">HEADING_SHADOW</th><td class="mono"><span class="sw" style="background: var(--heading-shadow)"></span><span data-hex="heading-shadow">#6E6A28</span></td><td class="soft">Heading, from 60% toward background.</td></tr>
+<tr><th class="role" scope="row">TEXT_DISABLED</th><td class="mono"><span class="sw" style="background: var(--text-disabled)"></span><span data-hex="text-disabled">#71806D</span></td><td class="soft">Normal text, from 60% toward input surface.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="step reveal" id="demo">
+<h2 class="h2">demo</h2>
+<p class="lead">Included is a small game with start, settings, about and pause menus. The game itself, purposefully straightforward, is a simple ball that moves across a table. The settings screen modifies an attached settings file, in the felt theme.</p>
+<pre class="command"><span class="m">$</span> python examples/main.py</pre>
+</section>
+
+</div>
+</main>
+
+<footer class="footer">
+<div class="footer-row">
+<div class="footer-text">
+<span class="footer-version">Facade 0.2.0 · pygame-ce 2.5 · Python 3.14</span>
+<p class="flush">Facade started as the menu system for <em>Mountain of Tiles</em>. The demo uses the Edit Undo font by Brian Kent, and its theme colours come from the Open Color palette. Claude Code helped to build the library.</p>
+</div>
+<nav class="nav-foot" aria-label="Footer">
+<a class="nl" href="https://github.com/dfmirick/pygame-facade">GitHub</a>
+<a class="nl" href="#setup">Setup</a>
+<a class="nl" href="#top">Back to top</a>
+</nav>
+</div>
+</footer>
+
+</body>
+</html>
