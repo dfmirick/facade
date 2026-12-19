@@ -35,7 +35,7 @@ from main import THEME as FELT_THEME  # noqa: E402
 
 THEMES = {"felt": FELT_THEME, "metallic": METALLIC_THEME}
 
-_DIFFICULTIES = ("EASY", "NORMAL", "HARD", "NIGHTMARE")
+_DIFFICULTIES = ("EASY", "NORMAL", "HARD")
 _VOLUMES = tuple(round(idx * 0.1, 10) for idx in range(11))
 _IDLE = InputState()
 _FOCUSED = InputState(is_selected=True)
@@ -62,7 +62,7 @@ ELEMENTS: dict[str, tuple[View, dict[str, Cell]]] = {
     ),
     "selector": (
         lambda value, state: selector_view(value, state, options=_DIFFICULTIES),
-        {"idle": (1, _IDLE), "focused": (1, _FOCUSED), "changed": (3, _CHANGED)},
+        {"idle": (1, _IDLE), "focused": (1, _FOCUSED), "changed": (2, _CHANGED)},
     ),
     "slider": (
         lambda value, state: slider_view(value, state, options=_VOLUMES),

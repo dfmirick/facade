@@ -25,7 +25,6 @@ class DifficultyType(Enum):
     EASY = "EASY"
     NORMAL = "NORMAL"
     HARD = "HARD"
-    NIGHTMARE = "NIGHTMARE"
 
 
 class WindowModeType(Enum):
