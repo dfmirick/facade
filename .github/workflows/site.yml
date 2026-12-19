@@ -1,8 +1,9 @@
-# This workflow redraws the site's states table with Facade and commits the images when they change. On main it then publishes the site to GitHub Pages.
+# This workflow draws the site's states table with Facade and publishes the site to GitHub Pages. The images exist only in the Pages artifact, so the repository never holds them.
 name: Site
 
 on:
   push:
+    branches: [main]
     paths:
       - "src/facade/**"
       - "examples/main.py"
@@ -12,16 +13,19 @@ on:
       - ".github/workflows/site.yml"
   workflow_dispatch:
 
-# A newer push to the same branch replaces a run that has not finished.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# A newer push replaces a run that has not finished.
 concurrency:
-  group: site-${{ github.ref }}
+  group: pages
   cancel-in-progress: true
 
 jobs:
-  render:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -35,32 +39,15 @@ jobs:
       - name: Draw the images
         run: python site/render_states.py
 
-      - name: Commit changed images
-        run: |
-          git add site/states
-          if git diff --cached --quiet; then
-            echo "The images are up to date."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(site): redraw the state images"
-          git push
+      - uses: actions/configure-pages@v5
 
-      # The upload takes the site from this checkout, so that it carries the images that the step above has just drawn.
-      - name: Upload the site
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: render
+    needs: build
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

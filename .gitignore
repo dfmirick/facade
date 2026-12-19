@@ -6,3 +6,6 @@ build/
 dist/
 .pytest_cache/
 .DS_Store
+
+# Drawn by site/render_states.py and published only through GitHub Pages.
+site/states/
